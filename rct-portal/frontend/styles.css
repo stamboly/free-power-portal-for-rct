@@ -1,0 +1,613 @@
+/* Free Power Portal - Styles basierend auf Hatz Power Portal für RCT */
+:root {
+  --red: #2f6fe0;
+  --red-dark: #2458b2;
+  --green: #4cc22e;
+  --orange: #f0a12b;
+  --blue: #33b2c5;
+  --purple: #5a2390;
+  --grey: #a5a5a5;
+  --dark: #444;
+  --light: #f8fafc;
+  --card-bg: #fff;
+  --border: #e2e8f0;
+  --text: #4a4a4a;
+  --text-muted: #94a3b8;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Roboto', 'Noto Sans', sans-serif;
+  background: var(--light);
+  color: var(--dark);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+h1 { font-size: 1.5rem; font-weight: 700; color: var(--dark); }
+h2 { font-size: 1.25rem; font-weight: 700; color: var(--dark); }
+
+/* Header */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.header-content {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  position: relative;
+}
+
+.logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.header-text {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+.header-text > * { pointer-events: auto; }
+
+.site-title {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+.site-title-main {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #1c2b4a;
+  letter-spacing: -0.5px;
+}
+.site-title-main .power {
+  font-weight: 300;
+  color: #2f6fe0;
+}
+.site-title-sub {
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.55rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  color: #8c8c8c;
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+
+.header-actions { display: flex; align-items: center; gap: 12px; }
+
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: #f1f5f9;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-icon:hover { background: #e2e8f0; color: var(--red); }
+
+/* Main */
+.app-main { max-width: 1400px; margin: 0 auto; padding: 24px 20px; }
+
+.view { display: none; }
+.view.active { display: block; }
+
+/* Grid Layout */
+.grid-main {
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 1400px) {
+  .grid-main {
+    grid-template-columns: 30% 70%;
+    max-width: 1800px;
+    margin: 0 auto;
+  }
+}
+.grid-main > * {
+  overflow: visible;
+}
+
+.col-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.col-side { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.col-main > *, .col-side > * { flex: 0 0 auto; min-width: 0; }
+
+/* Cards - Base */
+ha-card,
+.rct-card {
+  display: block;
+  background: var(--card-bg);
+  color: var(--dark);
+  border-radius: 20px;
+  padding: 18px 20px 20px;
+  position: relative;
+  font-family: 'Roboto', 'Noto Sans', sans-serif;
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.rct-card .card-title {
+  color: var(--red);
+  text-align: center;
+  font-size: 1.4rem;
+  font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+  text-transform: uppercase;
+  margin: 2px 0 16px;
+  font-weight: 400;
+}
+
+.rct-card .info-icon {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  font: italic bold 14px Georgia, serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+}
+
+.rct-card .bar-icon {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  color: var(--text-muted);
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+/* Selektor */
+.selector {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--red);
+  font-size: 14px;
+  margin: 4px 0 14px;
+  text-transform: uppercase;
+}
+.selector:before, .selector:after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: #ccc;
+}
+
+/* Legend */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  font-size: 13px;
+  margin-bottom: 10px;
+  user-select: none;
+}
+.legend span {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.legend .off { color: #aaa; }
+.legend .off i { opacity: 0.25; }
+
+/* Navigation */
+.nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  margin: -4px 0 10px;
+  color: #555;
+  flex-wrap: wrap;
+}
+.nav button {
+  border: 1px solid #ccc;
+  background: #fff;
+  border-radius: 14px;
+  padding: 2px 11px;
+  cursor: pointer;
+  color: #555;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+.nav button:hover { border-color: var(--red); color: var(--red); }
+
+/* Segmented Control */
+.seg {
+  display: inline-flex;
+  border: 1px solid #ccc;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.seg button {
+  border: none;
+  border-radius: 0;
+  padding: 2px 12px;
+  background: #fff;
+  color: #555;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.seg button.on { background: var(--red); color: #fff; }
+
+/* Period Navigation */
+.period-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.btn-nav {
+  border: 1px solid #ccc;
+  background: #fff;
+  border-radius: 14px;
+  padding: 2px 11px;
+  cursor: pointer;
+  color: #555;
+  font-size: 14px;
+}
+.btn-nav:hover { border-color: var(--red); color: var(--red); }
+
+/* Compare Select */
+.cmp-select {
+  border: 1px solid #ccc;
+  border-radius: 14px;
+  padding: 3px 8px;
+  background: #fff;
+  color: #555;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Tooltip */
+.tip {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(255,255,255,.96);
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 6px 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  display: none;
+  z-index: 10;
+}
+.tip b { display: block; margin-bottom: 2px; }
+
+/* Message */
+.msg { color: #999; text-align: center; padding: 60px 0; font-size: 14px; }
+
+/* Modal overlay - background dimming when modal is open */
+body.modal-open::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  pointer-events: none;
+}
+
+/* Prevent body scroll when modal is open */
+body.modal-open {
+  overflow: hidden;
+}
+
+/* Sums */
+.sum {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 22px;
+  font-size: 13px;
+  color: #555;
+  margin-top: 6px;
+}
+.sum .h { width: 100%; text-align: center; color: #999; font-size: 12px; }
+.sum b { color: #333; }
+.up { color: #2e9d2e; }
+.down { color: var(--red); }
+
+/* Co2 */
+.co2 { text-align: center; margin-top: 16px; padding-top: 12px; border-top: 2px solid #ddd; color: #444; font-size: 15px; }
+.co2 b { font: 700 22px 'Roboto Condensed', 'Roboto', sans-serif; color: var(--red); margin-right: 4px; }
+.co2 .src { font-size: 11px; color: #999; margin-top: 2px; }
+
+/* --- ENERGIEFLUSS CARD --- */
+.energiefluss-card .flow { position: relative; max-width: 400px; margin: 0 auto; container-type: inline-size; }
+.energiefluss-card .flow svg { width: 100%; display: block; }
+.energiefluss-card .ic {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  --mdc-icon-size: 7.5cqw;
+  color: #555;
+  display: flex;
+}
+.energiefluss-card .ic.bat { margin-top: 1.8cqw; --mdc-icon-size: 6.5cqw; }
+.energiefluss-card .v { fill: var(--red); font-size: 17px; font-weight: 700; text-anchor: middle; }
+.energiefluss-card .u { fill: #777; font-size: 11px; text-anchor: middle; }
+.energiefluss-card .dots { stroke: var(--red); stroke-width: 5.5; stroke-linecap: round; stroke-dasharray: 0 13; fill: none; animation: fw 0.7s linear infinite; }
+.energiefluss-card .dots.rev { animation-name: bw; }
+@keyframes fw { to { stroke-dashoffset: -13; } }
+@keyframes bw { to { stroke-dashoffset: 13; } }
+
+.energiefluss-card .rows { max-width: 400px; margin: 6px auto 0; font-size: 13px; color: #555; }
+.energiefluss-card .row {
+  display: flex; align-items: center; gap: 8px;
+  border-bottom: 2px solid #ddd;
+  padding: 4px 0;
+  text-transform: uppercase;
+}
+.energiefluss-card .row:last-child { border-bottom: none; }
+.energiefluss-card .row svg { --mdc-icon-size: 16px; }
+.energiefluss-card .row span { flex: 1; }
+.energiefluss-card .pill {
+  color: #fff; font-weight: 400; border-radius: 5px;
+  width: 120px; text-align: center; padding: 2px 0; font-size: 13px;
+}
+
+/* --- ÜBERSICHT CARD --- */
+.uebersicht-card .rows-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 48px 0 6px;
+}
+.uebersicht-card .cols { 
+  display: grid; 
+  gap: 10px; 
+  justify-items: center; 
+}
+.uebersicht-card .cols.row-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.uebersicht-card .cols.row-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+.uebersicht-card .cols.row-1 {
+  grid-template-columns: 1fr;
+}
+.uebersicht-card .c { 
+  display: flex; 
+  flex-direction: column; 
+  align-items: center; 
+  gap: 10px; 
+  container-type: inline-size;
+}
+.uebersicht-card .n { font: 700 clamp(10px, 3cqw, 17px) 'Roboto Condensed', 'Roboto', sans-serif; color: #4a4a4a; letter-spacing: -0.5px; }
+.uebersicht-card .k { color: var(--red); font-size: 12px; margin-bottom: 0; }
+.uebersicht-card .il { display: flex; align-items: center; gap: 4px; }
+.uebersicht-card .c svg { width: 24px; height: 24px; color: #555; }
+.uebersicht-card .l { font-size: clamp(9px, 2.5cqw, 12px); margin-top: 0; color: #444; }
+
+/* Switcher */
+.uebersicht-card .sw { position: absolute; right: 16px; top: 14px; display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.uebersicht-card .sw .tx { text-align: right; font-size: 13px; line-height: 20px; }
+.uebersicht-card .sw .on { color: var(--red); }
+.uebersicht-card .sw .of { color: #555; }
+.uebersicht-card .tg { width: 22px; height: 80px; border-radius: 11px; background: var(--red); position: relative; }
+.uebersicht-card .tg:after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: top 0.2s;
+}
+
+/* --- TAGESVERLAUF CARD --- */
+.tagesverlauf-card .plot { position: relative; width: 100%; height: 360px; }
+.tagesverlauf-card .wrap { position: relative; width: 100%; height: 100%; }
+.tagesverlauf-card svg { width: 100%; height: 100%; display: block; }
+.tagesverlauf-card .cur { stroke: #888; stroke-dasharray: 3 3; visibility: hidden; }
+
+/* --- MONAT CARD --- */
+.monat-card .plot { position: relative; width: 100%; height: 380px; }
+.monat-card .wrap { position: relative; width: 100%; height: 100%; }
+.monat-card svg { width: 100%; height: 100%; display: block; }
+.monat-card .hv { fill: transparent; }
+
+/* --- ENERGIESTATISTIK WIDGET --- */
+.energiestatistik-card {
+  --autarkie-color: var(--red);
+  --verbrauch-color: var(--blue);
+}
+
+.energiestatistik-card .card-title {
+  color: var(--red);
+  text-align: center;
+  font-size: 1.4rem;
+  font-family: 'Roboto Condensed', 'Roboto', sans-serif;
+  text-transform: uppercase;
+  margin: 2px 0 16px;
+  font-weight: 400;
+}
+
+.energiestatistik-card .quick-nav {
+  display: flex;
+  gap: 4px;
+  background: #f1f5f9;
+  border-radius: 10px;
+  padding: 8px;
+  margin-bottom: 16px;
+  justify-content: center;
+}
+
+.energiestatistik-card .quick-nav button {
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.energiestatistik-card .quick-nav button.active {
+  background: var(--red);
+  color: #fff;
+}
+
+.energiestatistik-card .calendar-controls {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+
+.energiestatistik-card .calendar-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.energiestatistik-card .calendar-btn:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.energiestatistik-card .calendar-btn.active {
+  background: var(--red);
+  color: #fff;
+}
+
+.energiestatistik-card .calendar-date {
+  padding: 8px 16px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 14px;
+  color: var(--dark);
+  min-width: 140px;
+  text-align: center;
+  margin: 0 8px;
+}
+
+.energiestatistik-card .chart-container {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin: 24px 0;
+  flex-wrap: wrap;
+}
+
+.energiestatistik-card .chart {
+  width: 180px;
+  text-align: center;
+}
+
+.energiestatistik-card .chart-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.energiestatistik-chart {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 12px;
+  position: relative;
+}
+
+.energiestatistik-chart canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.energiestatistik-card .chart-value {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+.energiestatistik-card .pct {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Tooltip for chart values */
+.energiestatistik-card .tip {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(255,255,255,.96);
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 6px 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  display: none;
+  z-index: 10;
+  background: var(--card-bg);
+  color: var(--dark);
+}

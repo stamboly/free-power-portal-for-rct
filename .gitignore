@@ -1,0 +1,21 @@
+# InfluxDB data directory - generated at runtime
+influxdb-data/
+
+# Python bytecode cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Docker volumes and backups
+*.tar.gz
+docker-compose.override.env
+
+# Local configuration
+.env.local
+
+# IDE files
+.vscode/
+.idea/
+
+# Backup directories
+influxdb-backup-external/

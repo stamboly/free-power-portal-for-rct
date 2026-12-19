@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Power Portal</title>
+  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-content">
+      <div class="logo" id="logo-settings" title="Einstellungen" style="cursor: pointer;">
+        <img src="favicon.svg" alt="Free Power Portal" width="40" height="40">
+      </div>
+      <div class="header-text">
+        <div class="site-title">
+          <span class="site-title-main">Free <span class="power">Power</span></span>
+          <span class="site-title-sub">ENERGY DATA PORTAL</span>
+        </div>
+        <p id="header-date">Ersatz für das RCT Portal</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-refresh" class="btn-icon" title="Aktualisieren" aria-label="Aktualisieren">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section id="view-today" class="view active">
+      <div class="grid-main">
+        <!-- Linker Bereich: Energiefluss + Übersicht (30% Breite) -->
+        <div class="col-left">
+          <rct-energiefluss-card id="card-energiefluss"></rct-energiefluss-card>
+          <rct-uebersicht-card id="card-uebersicht"></rct-uebersicht-card>
+        </div>
+        <!-- Rechter Bereich: Tagesverlauf + Monatswerte (70% Breite) -->
+        <div class="col-right">
+          <rct-tagesverlauf-card id="card-tagesverlauf"></rct-tagesverlauf-card>
+          <rct-monat-card id="card-monat"></rct-monat-card>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js?v=8"></script>
+</body>
+</html>
