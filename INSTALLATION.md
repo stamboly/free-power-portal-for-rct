@@ -1,0 +1,309 @@
+# RCT Power Portal - Installation Guide
+
+## Quick Start (5 Minuten)
+
+```bash
+# 1. Repository klonen
+git clone <your-repository-url> rct-power
+cd rct-power
+
+# 2. Docker Compose starten
+cd rct-portal
+docker compose up -d
+
+# 3. Warten bis alle Services laufen
+docker compose ps
+
+# 4. Portal öffnen
+# http://localhost:3000
+```
+
+## Detaillierte Installation
+
+### Schritt 1: Voraussetzungen installieren
+
+#### Docker und Docker Compose
+
+**Ubuntu/Debian:**
+```bash
+sudo apt-get update
+sudo apt-get install -y docker.io docker-compose
+```
+
+**macOS:**
+```bash
+brew install --cask docker
+```
+
+**Windows:**
+- Docker Desktop herunterladen: https://www.docker.com/products/docker-desktop
+
+#### Optional: Node.js für Entwicklung
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt-get install -y nodejs
+```
+
+### Schritt 2: Repository einrichten
+
+```bash
+# Repository klonen
+cd /opt  # oder /home/your-user
+git clone <your-repository-url> rct-power
+cd rct-power
+
+# Verzeichnisstruktur erstellen
+mkdir -p influxdb-data
+mkdir -p influxdb-backup-external  # Optional für Backups
+```
+
+### Schritt 3: Konfiguration anpassen
+
+#### PV-Anlagen-Parameter setzen
+
+Bearbeiten Sie `rct-portal/main.py` und passen Sie die PV-Parameter an:
+
+```python
+# Zeile ~30 in main.py
+PV_SETTINGS_DEFAULTS = {
+    "peakPower": 10.0,     # Ihre kWp Leistung
+    "tilt": 35.0,          # Ihre Neigung in Grad
+    "azimuth": 0.0,        # Ihre Ausrichtung (0=Süd, -90=Ost, 90=West)
+    "efficiency": 18.0,    # Wirkungsgrad in %
+    "latitude": 51.1657,   # Ihr Breitengrad
+    "longitude": 10.4515   # Ihr Längengrad
+}
+```
+
+#### Docker Compose Umgebungsvariablen
+
+Bearbeiten Sie `rct-portal/docker-compose.yml` falls nötig:
+
+```yaml
+services:
+  influxdb:
+    environment:
+      - DOCKER_INFLUXDB_INIT_USERNAME=rctadmin  # Benutzername ändern
+      - DOCKER_INFLUXDB_INIT_PASSWORD=rctpassword123  # Passwort ändern
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=my-super-secret-token  # Token ändern
+```
+
+### Schritt 4: System starten
+
+```bash
+cd rct-portal
+docker compose up -d
+```
+
+### Schritt 5: Services überprüfen
+
+```bash
+# Status aller Container anzeigen
+docker compose ps
+
+# Erwartete Ausgabe:
+# NAME                     STATUS
+# rct-portal-backend-1     Up
+# rct-portal-frontend-1    Up
+# rct-portal-collector-1   Up
+# rct-portal-influxdb-1    Up (healthy)
+```
+
+### Schritt 6: Erstdatenimport (optional)
+
+Wenn Sie CSV-Exporte von Ihrem RCT Wechselrichter haben:
+
+```bash
+# 5-Minuten-Export importieren
+cd /opt/rct-power
+python3 import_5export.py 5-export_2026_12.csv
+
+# Tages-Export importieren (optional)
+python3 import_day_csv.py 1day-export_2026_18.csv
+```
+
+### Schritt 7: Portal öffnen
+
+Öffnen Sie Ihren Browser und navigieren Sie zu:
+
+```
+http://localhost:3000
+```
+
+## Erste Schritte im Portal
+
+### Widget-Reihenfolge
+
+1. **Energiefluss** (links oben) - Aktuelle Leistungsdaten
+2. **Übersicht** (links unten) - Zusammenfassung mit Modi
+3. **Tagesverlauf** (rechts oben) - Tagesleistung mit Kalender
+4. **Monatswerte** (rechts unten) - Monatsstatistiken
+
+### Einstellungen öffnen
+
+Klicken Sie auf das **Logo oben links** um die Einstellungen zu öffnen.
+
+### Kalender verwenden
+
+- **Tagesverlauf**: Klicken Sie auf das Datumsfeld → Kalender öffnet
+- **Monatswerte**: Klicken Sie auf den Intervallnamen (z.B. "Dezember 2026") → Kalender öffnet
+
+### Energiestatistik
+
+Klicken Sie auf das **Balken-Icon** im Energiefluss-Widget (rechts oben) um die detaillierte Statistik zu öffnen.
+
+## Wartung
+
+### Logs anzeigen
+
+```bash
+# Alle Logs
+docker compose logs -f
+
+# Nur Backend
+docker compose logs -f backend
+
+# Nur Frontend
+docker compose logs -f frontend
+```
+
+### System neu starten
+
+```bash
+docker compose restart
+```
+
+### System aktualisieren
+
+```bash
+# Neue Images holen
+docker compose pull
+
+# Container neu starten
+docker compose up -d
+```
+
+### Frontend nach Code-Änderungen neu bauen
+
+```bash
+docker compose build frontend && docker compose up -d frontend
+```
+
+### Backend nach Code-Änderungen neu starten
+
+```bash
+docker compose restart backend
+```
+
+## Backup
+
+### InfluxDB Backup erstellen
+
+```bash
+# Methode 1: Docker Volume
+docker run --rm \
+  -v rct-portal_influxdb_data:/source \
+  -v /pfad/zum/backup:/target \
+  alpine sh -c "cp -a /source/* /target/"
+
+# Methode 2: Host-Verzeichnis
+cp -a /opt/rct-power/influxdb-data/* /pfad/zum/backup/
+```
+
+### CSV-Exporte sichern
+
+```bash
+# Alle CSV-Dateien sichern
+cp /opt/rct-power/*.csv /pfad/zum/backup/
+```
+
+## Troubleshooting
+
+### Frontend zeigt keine Daten
+
+1. Backend-Logs prüfen:
+   ```bash
+   docker compose logs backend
+   ```
+
+2. InfluxDB Verbindung prüfen:
+   ```bash
+   curl http://localhost:8086/health
+   ```
+
+### API gibt leere Daten zurück
+
+1. InfluxDB Daten prüfen:
+   ```bash
+   docker compose logs influxdb
+   ```
+
+2. Collector Status prüfen:
+   ```bash
+   docker compose logs collector
+   ```
+
+### Zeitzone stimmt nicht
+
+Bearbeiten Sie `rct-portal/main.py`:
+
+```python
+# Zeile ~25
+LOCAL_TZ = ZoneInfo("Europe/Berlin")  # An Ihre Zeitzone anpassen
+```
+
+### Container starten nicht
+
+1. Docker Logs prüfen:
+   ```bash
+   docker compose logs
+   ```
+
+2. Berechtigungen prüfen:
+   ```bash
+   sudo chown -R $USER:$USER /opt/rct-power/influxdb-data
+   ```
+
+## URLs im Überblick
+
+| Service | URL | Beschreibung |
+|---------|-----|-------------|
+| Frontend | http://localhost:3000 | Hauptportal |
+| Backend API | http://localhost:8000 | REST API |
+| InfluxDB UI | http://localhost:8086 | Datenbank UI |
+| Health Check | http://localhost:8000/health | Backend Status |
+
+## API Endpoints testen
+
+```bash
+# Energiefluss
+curl http://localhost:8000/api/energy-flow
+
+# Übersicht (Monat)
+curl "http://localhost:8000/api/overview?mode=monat"
+
+# Tagesverlauf
+curl "http://localhost:8000/api/day-chart?date=2026-12-19"
+
+# Monatswerte
+curl "http://localhost:8000/api/month-chart?range=monat"
+
+# PV-Prognose
+curl "http://localhost:8000/api/forecast?date=2026-12-19"
+```
+
+## Nächste Schritte
+
+1. **CSV-Importe automatisieren**: Cron-Job für regelmäßige Importe
+2. **Collector konfigurieren**: Modbus-Verbindung zum Wechselrichter
+3. **Backup automatisieren**: Regelmäßige Sicherungen einrichten
+4. **Monitoring einrichten**: Health-Checks und Alerts konfigurieren
+
+## Support
+
+Bei Fragen oder Problemen:
+
+1. Logs prüfen: `docker compose logs -f`
+2. README.md konsultieren
+3. GitHub Issues öffnen
