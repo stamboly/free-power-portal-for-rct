@@ -54,7 +54,8 @@ Dieses Projekt basiert auf bzw. verwendet folgende Open-Source-Projekte:
 
 ### ✅ Data Collection
 - **Collector**: TCP-Server auf Port 8899 (RCT Serial Protocol), READ-Abfragen alle 5 Sekunden
-- **CSV Import**: Supports 5-minute and daily CSV exports ⚠️ **WICHTIG: Ein Tool samt Anleitung, mit dem ihr an die Daten eures Wechselrichters kommt, findet ihr hier: https://github.com/stamboly/data-recovery-application-for-rct
+- **CSV Import**: Supports 5-minute and daily CSV exports
+  ⚠️ WICHTIG: Ein Tool samt Anleitung, mit dem ihr an die Daten eures Wechselrichters kommt, findet ihr hier: https://github.com/stamboly/data-recovery-application-for-rct
 - **Automatic timestamp handling** with DST awareness
 
 ### ✅ PV Forecast
