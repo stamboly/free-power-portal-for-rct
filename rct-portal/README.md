@@ -94,15 +94,19 @@ sudo apt-get install -y nodejs
 
 ### 1. Repository Setup
 
+Das Verzeichnis **`rct-portal/`** ist das Hauptverzeichnis des Projekts und
+enthält die `docker-compose.yml`, das Backend, das Frontend und die Skripte.
+
 ```bash
 cd /opt or /home/your-user
-git clone <your-repository-url> rct-power
-cd rct-power
+git clone https://github.com/stamboly/free-power-portal-for-rct.git free-power-portal-for-rct
+cd free-power-portal-for-rct/rct-portal
 ```
 
 ### 2. Directory Structure
 
 ```bash
+# Im Hauptverzeichnis rct-portal/
 mkdir -p influxdb-data
 mkdir -p influxdb-backup-external  # Optional: for backups
 ```
@@ -111,9 +115,8 @@ mkdir -p influxdb-backup-external  # Optional: for backups
 
 #### docker-compose.yml
 
-```bash
-cp rct-portal/docker-compose.yml .
-```
+Die `docker-compose.yml` liegt im Hauptverzeichnis `rct-portal/` und wird direkt
+von dort verwendet.
 
 **Important settings in docker-compose.yml:**
 
@@ -156,7 +159,7 @@ PV_SETTINGS_DEFAULTS = {
 ### 4. Start the System
 
 ```bash
-cd rct-power
+cd rct-portal
 docker compose up -d
 ```
 
@@ -322,11 +325,11 @@ Das Netzwerk heißt entsprechend `free-power-portal_default`.
 ### Backup
 
 ```bash
-# InfluxDB-Daten liegen per Bind-Mount im Projektverzeichnis
-cp -a /home/stamboli/opencode/rct-power/rct-portal/influxdb-data/* /pfad/zum/backup/
+# InfluxDB-Daten liegen per Bind-Mount im Hauptverzeichnis rct-portal/
+cp -a /opt/free-power-portal-for-rct/rct-portal/influxdb-data/* /pfad/zum/backup/
 
 # Oder als Archiv
-tar czf /pfad/zum/backup/influxdb_backup.tar.gz -C /home/stamboli/opencode/rct-power/rct-portal/influxdb-data .
+tar czf /pfad/zum/backup/influxdb_backup.tar.gz -C /opt/free-power-portal-for-rct/rct-portal/influxdb-data .
 ```
 
 ## Updates & Maintenance

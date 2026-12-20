@@ -4,10 +4,10 @@
 
 ```bash
 # 1. Repository klonen
-git clone <your-repository-url> rct-power
-cd rct-power
+git clone https://github.com/stamboly/free-power-portal-for-rct.git free-power-portal-for-rct
+cd free-power-portal-for-rct
 
-# 2. Docker Compose starten
+# 2. Docker Compose im Hauptverzeichnis rct-portal starten
 cd rct-portal
 docker compose up -d
 
@@ -47,13 +47,15 @@ sudo apt-get install -y nodejs
 
 ### Schritt 2: Repository einrichten
 
+Das Verzeichnis **`rct-portal/`** ist das Hauptverzeichnis des Projekts.
+
 ```bash
 # Repository klonen
 cd /opt  # oder /home/your-user
-git clone <your-repository-url> rct-power
-cd rct-power
+git clone https://github.com/stamboly/free-power-portal-for-rct.git free-power-portal-for-rct
+cd free-power-portal-for-rct/rct-portal
 
-# Verzeichnisstruktur erstellen
+# Verzeichnisstruktur im Hauptverzeichnis rct-portal/ erstellen
 mkdir -p influxdb-data
 mkdir -p influxdb-backup-external  # Optional für Backups
 ```
@@ -135,7 +137,7 @@ Wenn Sie CSV-Exporte von Ihrem RCT Wechselrichter haben, importieren Sie diese
 mit den Skripten in `rct-portal/scripts/` (Voraussetzung: Python 3 mit `requests`):
 
 ```bash
-cd /opt/rct-power/rct-portal
+cd /opt/free-power-portal-for-rct/rct-portal
 
 # 5-Minuten-Export importieren (Tagesverlauf)
 python3 scripts/import_5export.py data/5-export_2026_12.csv
@@ -255,17 +257,17 @@ Die Datenbank liegt per Bind-Mount im Projektverzeichnis `influxdb-data/`.
 
 ```bash
 # Einfachste Methode: Host-Verzeichnis kopieren
-cp -a /opt/rct-power/rct-portal/influxdb-data/* /pfad/zum/backup/
+cp -a /opt/free-power-portal-for-rct/rct-portal/influxdb-data/* /pfad/zum/backup/
 
 # Alternativ als Archiv
-tar czf /pfad/zum/backup/influxdb_backup.tar.gz -C /opt/rct-power/rct-portal/influxdb-data .
+tar czf /pfad/zum/backup/influxdb_backup.tar.gz -C /opt/free-power-portal-for-rct/rct-portal/influxdb-data .
 ```
 
 ### CSV-Exporte sichern
 
 ```bash
 # Alle CSV-Dateien sichern
-cp /opt/rct-power/*.csv /pfad/zum/backup/
+cp /opt/free-power-portal-for-rct/rct-portal/data/*.csv /pfad/zum/backup/
 ```
 
 ## Troubleshooting
@@ -312,7 +314,7 @@ LOCAL_TZ = ZoneInfo("Europe/Berlin")  # An Ihre Zeitzone anpassen
 
 2. Berechtigungen prüfen:
    ```bash
-   sudo chown -R $USER:$USER /opt/rct-power/influxdb-data
+   sudo chown -R $USER:$USER /opt/free-power-portal-for-rct/rct-portal/influxdb-data
    ```
 
 ## URLs im Überblick
