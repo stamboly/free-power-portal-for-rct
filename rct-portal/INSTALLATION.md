@@ -150,6 +150,33 @@ python3 import_day_csv.py 1day-export_2026_18.csv
 http://localhost:3000
 ```
 
+## RCT Power Wechselrichter auf den lokalen Collector umstellen
+
+So richtest du die RCT Power Wechselrichter ein, damit sie ihre Daten an deinen eigenen Server statt an die Hersteller-Cloud senden.
+
+> **Voraussetzung:** Der `free-power-portal-collector` läuft in deinem Netzwerk, und du kennst seine IP-Adresse.
+
+1. **Mit dem Wechselrichter verbinden**
+   Öffne die RCT Power App, entweder im Heimnetzwerk oder direkt über das WLAN des Wechselrichters. Wähle unter *Geräteauswahl* deinen Wechselrichter aus.
+
+2. **Als Kunde anmelden**
+   Öffne den Passwortdialog und melde dich mit dem Standard-Passwort des Systembesitzers an (siehe Handbuch des Herstellers).
+
+3. **Netzwerkeinstellungen öffnen**
+   Wähle im Menü *Netzwerkeinstellungen* und warte, bis die aktuellen Werte geladen sind.
+
+4. **Portal-Verbindung aktivieren**
+   Setze den Haken bei *Portal verbinden* und bestätige die angezeigte Datenschutzrichtlinie.
+
+5. **Adresse und Port festlegen**
+   - **Android:** Die App übernimmt die nötigen Einstellungen automatisch.
+   - **iOS (iPhone/iPad):** Trage die Werte manuell ein:
+     - **IP-Adresse / Hostname:** die IP-Adresse deines `free-power-portal-collector`
+     - **TCP-Port:** `8899`
+
+6. **Speichern und abschließen**
+   Prüfe deine Eingaben und beende den Assistenten. Notiere dir vorher die bisherigen Werte, damit du bei Bedarf jederzeit zurückwechseln kannst.
+
 ## Erste Schritte im Portal
 
 ### Widget-Reihenfolge
