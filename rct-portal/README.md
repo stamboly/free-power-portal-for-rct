@@ -1,29 +1,40 @@
-# RCT Power Portal - Complete System Documentation
+# Free Power Portal - Complete System Documentation
 
 ## Overview
 
-RCT Power Portal is a complete renewable energy monitoring system built with **FastAPI + InfluxDB + Vanilla JavaScript Widgets**. It collects, stores, and visualizes photovoltaic (PV) energy data from RCT (RCT Power) solar installations.
+Free Power Portal is a complete renewable energy monitoring system built with **FastAPI + InfluxDB + Vanilla JavaScript Widgets**. It collects, stores, and visualizes photovoltaic (PV) energy data from RCT (RCT Power) solar installations.
 
 The system focuses on reliability, data integrity, and a clean user interface with specialized widgets for energy monitoring.
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                    RCT Power Portal System                       │
-├─────────────────────────────────────────────────────────────────┤
-│  ┌─────────────┐  HTTP(3000)  ┌─────────────┐  HTTPS(8000)  ┐ │
-│  │  Frontend   │ ────────────→ │  Backend API │ ◄──────────── │
-│  │  (app.js)   │            InfluxDB   │  (main.py)    │ │
-│  └─────────────┘            ┌─────────────┘               │ │
-│                            │  InfluxDB ──────────────────┘ │
-│                            │  (Time-Series Database)         │ │
-│  ┌─────────────┐            └─────────────────────────────┘ │
-│  │  Collector  │  Modbus/TCP ──────────────────────────────── │
-│  │  (Python)   │                                             │
-│  └─────────────┘                                             │
-└─────────────────────────────────────────────────────────────────┘
+                 Browser
+                    │  HTTP :3000
+                    ▼
+        ┌───────────────────────┐
+        │  Frontend (nginx)     │  app.js / index.html / styles.css
+        └───────────┬───────────┘
+                    │  /api/*  (HTTP :8000)
+                    ▼
+        ┌───────────────────────┐
+        │  Backend (FastAPI)    │  main.py
+        └───────────┬───────────┘
+                    │  Flux / HTTP :8086
+                    ▼
+        ┌───────────────────────┐
+        │  InfluxDB 2.7         │  bucket: rct_data
+        └───────────▲───────────┘
+                    │  write :8086
+        ┌───────────┴───────────┐
+        │  Collector (Python)   │  TCP-Server :8899
+        └───────────▲───────────┘
+                    │  RCT Serial Protocol (TCP)
+        ┌───────────┴───────────┐
+        │  RCT Power Inverter   │
+        └───────────────────────┘
 ```
+
 
 ## Features
 
@@ -35,7 +46,7 @@ The system focuses on reliability, data integrity, and a clean user interface wi
 - **Energiestatistik Modal**: Detailed statistics accessed via bar icon
 
 ### ✅ Data Collection
-- **Collector**: Reads Modbus/TCP data every 5 seconds
+- **Collector**: TCP-Server auf Port 8899 (RCT Serial Protocol), READ-Abfragen alle 5 Sekunden
 - **CSV Import**: Supports 5-minute and daily CSV exports
 - **5.405 data points** from CSV exports (including off-grid timestamps)
 - **Automatic timestamp handling** with DST awareness
@@ -261,8 +272,34 @@ Monats/ Jahres/ Gesamt-Ansichten mit:
 - **Frontend**: `http://localhost:3000`
 - **Backend API**: `http://localhost:8000`
 - **InfluxDB**: `http://localhost:8086`
+- **Collector (TCP-Server für Wechselrichter)**: Port `8899`
 - **Org**: `rct_org`, **Bucket**: `rct_data`
 - **Token**: `my-super-secret-token`
+
+### Docker-Projekt / Container-Namen
+
+Das Compose-Projekt heißt **`free-power-portal`** (`name:` in `docker-compose.yml`).
+Daraus ergeben sich die Container-Namen:
+
+```
+free-power-portal-frontend-1
+free-power-portal-backend-1
+free-power-portal-collector-1
+free-power-portal-influxdb-1
+```
+
+Das Netzwerk heißt entsprechend `free-power-portal_default`.
+
+### Collector-Konfiguration (docker-compose.yml)
+
+| Variable | Wert | Bedeutung |
+|----------|------|-----------|
+| `INFLUX_URL` | `http://localhost:8086` | InfluxDB (Host-Netzwerk) |
+| `TOKEN` | `my-super-secret-token` | InfluxDB API-Token |
+| `ORG` | `rct_org` | InfluxDB Organisation |
+| `BUCKET` | `rct_data` | InfluxDB Bucket |
+| `HOST` | `0.0.0.0` | Lauschen auf allen Interfaces |
+| `PORT` | `8899` | Port, auf dem der Wechselrichter verbindet |
 
 ### Data Directory (Host)
 
@@ -274,11 +311,11 @@ Monats/ Jahres/ Gesamt-Ansichten mit:
 ### Backup
 
 ```bash
-# InfluxDB Volume sichern
-docker run --rm -v rct-portal_influxdb_data:/source -v /pfad/zum/backup:/target alpine sh -c "cp -a /source/* /target/"
+# InfluxDB-Daten liegen per Bind-Mount im Projektverzeichnis
+cp -a /home/stamboli/opencode/rct-power/rct-portal/influxdb-data/* /pfad/zum/backup/
 
-# Oder host-Verzeichnis nutzen
-cp -a /home/stamboli/opencode/rct-power/influxdb-data/* /pfad/zum/backup/
+# Oder als Archiv
+tar czf /pfad/zum/backup/influxdb_backup.tar.gz -C /home/stamboli/opencode/rct-power/rct-portal/influxdb-data .
 ```
 
 ## Updates & Maintenance
@@ -345,17 +382,45 @@ docker compose restart backend
 
 ### Collector
 
+Der Collector läuft im Host-Netzwerkmodus und ist ein TCP-Server auf Port **8899**.
+Der Wechselrichter verbindet sich aktiv dorthin und streamt seine Daten.
+
+Die komplette Konfiguration erfolgt über `docker-compose.yml` (Abschnitt `collector`):
+
+```yaml
+  collector:
+    build:
+      context: .
+      dockerfile: collector.Dockerfile
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - INFLUX_URL=http://localhost:8086
+      - TOKEN=my-super-secret-token
+      - ORG=rct_org
+      - BUCKET=rct_data
+      - HOST=0.0.0.0
+      - PORT=8899
+```
+
+`rct_collector.py` liest diese Werte aus den Umgebungsvariablen; die Defaults im
+Skript dienen nur als Fallback. Nach Änderungen:
+
 ```bash
-# Collector läuft im host Netzwerkmodus
-# Änderungen erfordern Container-Neustart
-docker compose restart collector
+docker compose up -d --build collector
+```
+
+Prüfen, ob die Variablen im Container ankommen:
+
+```bash
+docker compose exec collector env | grep -E "INFLUX_URL|TOKEN|ORG|BUCKET|HOST|PORT"
 ```
 
 ## Screenshots
 
 ### Hauptoberfläche
 
-![RCT Power Portal Hauptseite](screenshots/main-page.png)
+![Free Power Portal Hauptseite](screenshots/main-page.png)
 
 *Hauptartikel-Ansicht mit Energieflow-links und Tagesverlauf+Monatswerte rechts*
 

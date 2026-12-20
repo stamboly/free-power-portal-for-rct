@@ -1,4 +1,4 @@
-# RCT Power Portal - Installation Guide
+# Free Power Portal - Installation Guide
 
 ## Quick Start (5 Minuten)
 
@@ -81,20 +81,39 @@ PV_SETTINGS_DEFAULTS = {
 Bearbeiten Sie `rct-portal/docker-compose.yml` falls nötig:
 
 ```yaml
+name: free-power-portal   # Projektname = Container-Präfix
+
 services:
   influxdb:
     environment:
       - DOCKER_INFLUXDB_INIT_USERNAME=rctadmin  # Benutzername ändern
       - DOCKER_INFLUXDB_INIT_PASSWORD=rctpassword123  # Passwort ändern
       - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=my-super-secret-token  # Token ändern
+
+  collector:
+    network_mode: host
+    environment:
+      - INFLUX_URL=http://localhost:8086
+      - TOKEN=my-super-secret-token
+      - ORG=rct_org
+      - BUCKET=rct_data
+      - HOST=0.0.0.0
+      - PORT=8899
 ```
+
+Der Collector (`scripts/rct_collector.py`) liest diese Werte aus den
+Umgebungsvariablen. Er lauscht als TCP-Server auf Port `8899`; der
+Wechselrichter verbindet sich aktiv dorthin.
 
 ### Schritt 4: System starten
 
 ```bash
 cd rct-portal
-docker compose up -d
+docker compose up -d --build
 ```
+
+> Hinweis: Falls zuvor Container mit dem alten Präfix `rct-portal-*` liefen,
+> diese zuerst entfernen: `docker compose -p rct-portal down`
 
 ### Schritt 5: Services überprüfen
 
@@ -102,12 +121,12 @@ docker compose up -d
 # Status aller Container anzeigen
 docker compose ps
 
-# Erwartete Ausgabe:
-# NAME                     STATUS
-# rct-portal-backend-1     Up
-# rct-portal-frontend-1    Up
-# rct-portal-collector-1   Up
-# rct-portal-influxdb-1    Up (healthy)
+# Erwartete Ausgabe (Projektname: free-power-portal):
+# NAME                                STATUS
+# free-power-portal-backend-1         Up
+# free-power-portal-frontend-1        Up
+# free-power-portal-collector-1       Up
+# free-power-portal-influxdb-1        Up (healthy)
 ```
 
 ### Schritt 6: Erstdatenimport (optional)
@@ -200,15 +219,14 @@ docker compose restart backend
 
 ### InfluxDB Backup erstellen
 
-```bash
-# Methode 1: Docker Volume
-docker run --rm \
-  -v rct-portal_influxdb_data:/source \
-  -v /pfad/zum/backup:/target \
-  alpine sh -c "cp -a /source/* /target/"
+Die Datenbank liegt per Bind-Mount im Projektverzeichnis `influxdb-data/`.
 
-# Methode 2: Host-Verzeichnis
-cp -a /opt/rct-power/influxdb-data/* /pfad/zum/backup/
+```bash
+# Einfachste Methode: Host-Verzeichnis kopieren
+cp -a /opt/rct-power/rct-portal/influxdb-data/* /pfad/zum/backup/
+
+# Alternativ als Archiv
+tar czf /pfad/zum/backup/influxdb_backup.tar.gz -C /opt/rct-power/rct-portal/influxdb-data .
 ```
 
 ### CSV-Exporte sichern

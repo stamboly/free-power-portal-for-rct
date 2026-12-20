@@ -1,3 +1,5 @@
+name: free-power-portal
+
 services:
   influxdb:
     image: influxdb:2.7
@@ -42,10 +44,17 @@ services:
 
   collector:
     build:
-      context: ..
-      dockerfile: rct-portal/collector.Dockerfile
+      context: .
+      dockerfile: collector.Dockerfile
     network_mode: host
     restart: unless-stopped
+    environment:
+      - INFLUX_URL=http://localhost:8086
+      - TOKEN=my-super-secret-token
+      - ORG=rct_org
+      - BUCKET=rct_data
+      - HOST=0.0.0.0
+      - PORT=8899
     depends_on:
       influxdb:
         condition: service_healthy

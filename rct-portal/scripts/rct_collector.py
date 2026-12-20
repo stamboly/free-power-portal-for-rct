@@ -4,6 +4,7 @@ Lauscht auf Port 8899 und wartet darauf, dass der Inverter eine TCP-Verbindung
 aufbaut und seine Daten streamt (RCT Serial Communication Protocol).
 Der Collector ist der Server, der Inverter ist der Client.
 """
+import os
 import socket
 import socketserver
 import threading
@@ -11,19 +12,30 @@ import time
 import requests
 import sys
 
-sys.path.insert(0, 'vendor')
+# vendor-Ordner robust finden (Container: /app/vendor, lokal: ../vendor)
+_here = os.path.dirname(os.path.abspath(__file__))
+for _candidate in (
+    os.path.join(_here, "vendor"),
+    os.path.join(_here, "..", "vendor"),
+    "vendor",
+):
+    if os.path.isdir(_candidate):
+        sys.path.insert(0, os.path.abspath(_candidate))
+        break
+
 import rctclient.frame as rf
 import rctclient.utils as ru
 import rctclient.registry as rr
 from rctclient.types import Command
 from rctclient.exceptions import ReceiveFrameError
 
-INFLUX_URL = "http://localhost:8086"
-TOKEN = "my-super-secret-token"
-ORG = "rct_org"
-BUCKET = "rct_data"
-HOST = '0.0.0.0'       # Lauschen auf allen Interfaces
-PORT = 8899            # Inverter verbindet sich hierher
+# Konfiguration ueber Umgebungsvariablen (gesetzt in docker-compose.yml)
+INFLUX_URL = os.environ.get("INFLUX_URL", "http://localhost:8086")
+TOKEN = os.environ.get("INFLUX_TOKEN", os.environ.get("TOKEN", "my-super-secret-token"))
+ORG = os.environ.get("INFLUX_ORG", os.environ.get("ORG", "rct_org"))
+BUCKET = os.environ.get("INFLUX_BUCKET", os.environ.get("BUCKET", "rct_data"))
+HOST = os.environ.get("COLLECTOR_HOST", os.environ.get("HOST", "0.0.0.0"))  # Lauschen auf allen Interfaces
+PORT = int(os.environ.get("COLLECTOR_PORT", os.environ.get("PORT", "8899")))  # Inverter verbindet sich hierher
 
 # Wichtige OIDs für READ-Anfragen (um den Datenstrom zu starten)
 CURATED_OIDS = [
