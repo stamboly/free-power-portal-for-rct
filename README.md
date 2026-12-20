@@ -517,11 +517,11 @@ docker compose exec collector env | grep -E "INFLUX_URL|TOKEN|ORG|BUCKET|HOST|PO
 
 *Datumsauswahl mit Monatsnavigation und heutigen Marker*
 
-### Info Modal
+### Energiestatistik
 
 ![Info Modal](screenshots/info-modal.png)
 
-*Dokumentierte Werte: Erzeugt, Eigenverbrauch, Bezug, PV Prognose, CO2-Einsparung*
+
 
 ## Haftungsausschluss / Disclaimer
 
