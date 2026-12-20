@@ -460,3 +460,20 @@ docker compose exec collector env | grep -E "INFLUX_URL|TOKEN|ORG|BUCKET|HOST|PO
 ![Info Modal](screenshots/info-modal.png)
 
 *Dokumentierte Werte: Erzeugt, Eigenverbrauch, Bezug, PV Prognose, CO2-Einsparung*
+
+## Haftungsausschluss / Disclaimer
+
+Die Nutzung dieser Software erfolgt auf eigene Gefahr.
+
+Dieses Projekt ist ein inoffizielles, privates Open-Source-Projekt. Es steht in keiner Verbindung zur RCT Power GmbH oder deren Rechtsnachfolgern und wird von diesen weder unterstützt noch autorisiert.
+
+Die Software wird ohne jegliche Gewährleistung bereitgestellt, weder ausdrücklich noch stillschweigend. Dies umfasst insbesondere die Gewährleistung der Funktionsfähigkeit, der Eignung für einen bestimmten Zweck sowie der Fehlerfreiheit.
+
+Die Autoren und Mitwirkenden übernehmen keine Haftung für Schäden, die direkt oder indirekt aus der Nutzung dieser Software entstehen. Dazu zählen unter anderem:
+
+- Schäden an Wechselrichter, Batteriespeicher oder anderer Hardware
+- Datenverlust oder fehlerhafte Messwerte
+- Verlust von Garantie- oder Gewährleistungsansprüchen gegenüber Hersteller, Installateur oder Netzbetreiber
+- Ertragsausfälle oder sonstige Folgeschäden
+
+Eingriffe in die Konfiguration deines Wechselrichters und deiner App nimmst du auf eigenes Risiko vor. Notiere dir vor jeder Änderung die bisherigen Einstellungen, damit du sie bei Bedarf wiederherstellen kannst. Bei Unsicherheit wende dich an eine Elektrofachkraft.
