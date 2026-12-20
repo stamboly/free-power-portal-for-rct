@@ -55,21 +55,18 @@ Dieses Projekt basiert auf bzw. verwendet folgende Open-Source-Projekte:
 ### ✅ Data Collection
 - **Collector**: TCP-Server auf Port 8899 (RCT Serial Protocol), READ-Abfragen alle 5 Sekunden
 - **CSV Import**: Supports 5-minute and daily CSV exports
-- **5.405 data points** from CSV exports (including off-grid timestamps)
 - **Automatic timestamp handling** with DST awareness
 
 ### ✅ PV Forecast
-- **Only forecast.solar API** (no OpenWeather, no local models)
+- **forecast.solar API**
 - **Cache in InfluxDB** with 7-minute TTL
 - **Automatic refresh** when cache expires
-- **429-Cooldown** via retry mechanism
 - URL: `https://api.forecast.solar/estimate/{lat}/{lon}/{tilt}/{azimuth}/{peak_power}`
 
 ### ✅ Data Integrity
 - **Field-level deletion not supported** by InfluxDB → uses separate measurements
 - **OR predicates not supported** → backend prioritization logic
 - **Data backup** to host filesystem and external directories
-- **5.405 points** in `rct_day_import` measurement (11.12.2026 off-grid timestamps handled)
 
 ### ✅ UI/UX
 - **German labels** throughout
@@ -94,19 +91,18 @@ sudo apt-get install -y nodejs
 
 ### 1. Repository Setup
 
-Das Verzeichnis **`rct-portal/`** ist das Hauptverzeichnis des Projekts und
-enthält die `docker-compose.yml`, das Backend, das Frontend und die Skripte.
+Das Hauptverzeichnis enthält die `docker-compose.yml`, das Backend, das Frontend und die Skripte.
 
 ```bash
 cd /opt or /home/your-user
 git clone https://github.com/stamboly/free-power-portal-for-rct.git free-power-portal-for-rct
-cd free-power-portal-for-rct/rct-portal
+cd free-power-portal-for-rct
 ```
 
 ### 2. Directory Structure
 
 ```bash
-# Im Hauptverzeichnis rct-portal/
+# Im Hauptverzeichnis
 mkdir -p influxdb-data
 mkdir -p influxdb-backup-external  # Optional: for backups
 ```
@@ -115,7 +111,7 @@ mkdir -p influxdb-backup-external  # Optional: for backups
 
 #### docker-compose.yml
 
-Die `docker-compose.yml` liegt im Hauptverzeichnis `rct-portal/` und wird direkt
+Die `docker-compose.yml` liegt im Hauptverzeichnis und wird direkt
 von dort verwendet.
 
 **Important settings in docker-compose.yml:**
@@ -128,7 +124,6 @@ services:
       - INFLUX_TOKEN=my-super-secret-token
       - INFLUX_ORG=rct_org
       - INFLUX_BUCKET=rct_data
-      # OPENWEATHER_API_KEY removed - only forecast.solar used!
 
   influxdb:
     volumes:
@@ -214,8 +209,6 @@ Anzeige der aktuellen Leistungsdaten:
 - Blau `#2f6fe0` für Netz/Grid
 - Rot `#e06666` für PV
 - Gelb `#f0a12b` für Prognose
-
-**Battery Icon**: Updated from `mdi:battery-outline` to `mdi:battery` (filled battery)
 
 ### 2. Übersicht (`rct-uebersicht-card`)
 
@@ -351,7 +344,7 @@ docker compose logs -f frontend  # Nur Frontend
 
 ## CSV-Import-Skripte
 
-Im Verzeichnis `rct-portal/scripts/` liegen eigenständige Python-Skripte, um CSV-Exporte des RCT Power Wechselrichters nach InfluxDB zu importieren. Sie laufen auf dem Host (nicht im Container) und schreiben direkt über die InfluxDB-HTTP-API.
+Im Verzeichnis `scripts/` liegen eigenständige Python-Skripte, um CSV-Exporte des RCT Power Wechselrichters nach InfluxDB zu importieren. Sie laufen auf dem Host (nicht im Container) und schreiben direkt über die InfluxDB-HTTP-API.
 
 ### Voraussetzungen
 
@@ -364,7 +357,7 @@ Im Verzeichnis `rct-portal/scripts/` liegen eigenständige Python-Skripte, um CS
   - `LOCAL_TZ = ZoneInfo("Europe/Berlin")`
 - Bei abweichender Konfiguration diese Konstanten in den Skripten anpassen.
 - CSV-Format der RCT-Exporte: Semikolon als Trennzeichen, Komma als Dezimaltrenner, deutsches Datumsformat.
-- Die Befehle werden aus dem Projektverzeichnis `rct-portal/` ausgeführt. Gleiche Zeitstempel werden bei erneutem Import überschrieben, ein Wiederholungslauf ist daher unkritisch.
+- Die Befehle werden aus dem Projektverzeichnis ausgeführt. Gleiche Zeitstempel werden bei erneutem Import überschrieben, ein Wiederholungslauf ist daher unkritisch.
 
 ### Übersicht der Import-Skripte
 
@@ -381,7 +374,6 @@ Die Zähler werden jeweils am Periodenende (23:55 Ortszeit) geschrieben.
 ### Nutzung
 
 ```bash
-cd rct-portal
 
 # 5-Minuten-Exporte importieren (für Tagesverlauf)
 python3 scripts/import_5export.py data/5-export_2026_12.csv
@@ -416,22 +408,6 @@ python3 scripts/import_year_csv.py data/year-export.csv
 - **No external API keys required** (forecast.solar is public API)
 - **Docker Compose** ohne `sudo` ausführbar (User-Rechte anpassen falls nötig)
 - **Datenverzeichnis**: `influxdb-data/` auf Host-Festplatte sichern
-
-## Known Issues & Workarounds
-
-1. **Field-Delete nicht möglich**: InfluxDB löscht keine einzelnen Felder
-   - Workaround: Separate Measurement + Backend-Priorisierung
-
-2. **OR in Predicates nicht unterstützt**: Causes 400 errors
-   - Workaround: Backend logik filtert nach Measurement
-
-3. **Zweistündige Off-Grid-Zeitstempel**: CSV enthält `11.12.2026 16:32` und `16:49`
-   - Workaround: `rct_day_import` bevorzugt CSV-Daten, Live-Fallback außerhalb Zeitraum
-
-4. **Frontend nach Code-Änderung neu bauen**:
-   ```bash
-   docker compose build frontend && docker compose up -d frontend
-   ```
 
 ## Developer Notes
 
