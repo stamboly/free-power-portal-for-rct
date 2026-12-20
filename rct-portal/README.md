@@ -6,6 +6,13 @@ Free Power Portal is a complete renewable energy monitoring system built with **
 
 The system focuses on reliability, data integrity, and a clean user interface with specialized widgets for energy monitoring.
 
+## Sources & Acknowledgements
+
+Dieses Projekt basiert auf bzw. verwendet folgende Open-Source-Projekte:
+
+- **[svalouch/python-rctclient](https://github.com/svalouch/python-rctclient)** – Python-Bibliothek für das RCT Power Serial Communication Protocol; wird vom Collector (`scripts/rct_collector.py`, `vendor/rctclient`) verwendet.
+- **[michael-hatz/hatz-power-portal-for-rct](https://github.com/michael-hatz/hatz-power-portal-for-rct)** – Inspirationsquelle für das Portal-Design, die Widget-Struktur (Energiefluss, Übersicht, Tagesverlauf, Monatswerte) und die Darstellung.
+
 ## Architecture
 
 ```
