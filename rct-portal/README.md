@@ -171,12 +171,16 @@ docker compose ps
 ### 6. First Data Import
 
 ```bash
+cd rct-portal
+
 # Import 5-Minuten-Export (5.405 Punkte von 01.12. bis 19.12.2026)
-python3 import_5export.py 5-export_2026_12.csv
+python3 scripts/import_5export.py data/5-export_2026_12.csv
 
 # Optional: Also import the 18-day CSV
-python3 import_day_csv.py 1day-export_2026_18.csv
+python3 scripts/import_day_csv.py data/1day-export_2026_18.csv
 ```
+
+Weitere Import-Skripte und Formate siehe Abschnitt **CSV-Import-Skripte**.
 
 ### 7. Initial Access
 
@@ -342,11 +346,66 @@ docker compose logs -f backend   # Nur Backend
 docker compose logs -f frontend  # Nur Frontend
 ```
 
-### CSV-Import bei neuen Messdaten
+## CSV-Import-Skripte
+
+Im Verzeichnis `rct-portal/scripts/` liegen eigenständige Python-Skripte, um CSV-Exporte des RCT Power Wechselrichters nach InfluxDB zu importieren. Sie laufen auf dem Host (nicht im Container) und schreiben direkt über die InfluxDB-HTTP-API.
+
+### Voraussetzungen
+
+- Python 3 mit dem Paket `requests` (`pip install requests`)
+- Laufende InfluxDB unter `http://localhost:8086`
+- Standardwerte in den Skripten (oben als Konstanten):
+  - `INFLUX_URL = "http://localhost:8086"`
+  - `TOKEN = "my-super-secret-token"`
+  - `ORG = "rct_org"`, `BUCKET = "rct_data"`
+  - `LOCAL_TZ = ZoneInfo("Europe/Berlin")`
+- Bei abweichender Konfiguration diese Konstanten in den Skripten anpassen.
+- CSV-Format der RCT-Exporte: Semikolon als Trennzeichen, Komma als Dezimaltrenner, deutsches Datumsformat.
+- Die Befehle werden aus dem Projektverzeichnis `rct-portal/` ausgeführt. Gleiche Zeitstempel werden bei erneutem Import überschrieben, ein Wiederholungslauf ist daher unkritisch.
+
+### Übersicht der Import-Skripte
+
+| Skript | Eingabe (CSV) | Geschriebene Daten | Verwendung |
+|--------|---------------|--------------------|------------|
+| `import_5export.py` | 5-Minuten-Export (`DD.MM.YYYY HH:MM`, Leistung in W) | Measurement `rct_day_import`: `dc_conv.dc_conv_struct[0/1].p_dc`, `g_sync.p_ac_sum`, `g_sync.p_ac_load_sum_lp`, `g_sync.p_ac_grid_sum_lp`, `g_sync.p_acc_lp`, `battery.soc` (0..1) | Tagesverlauf (`/api/day-chart`) |
+| `import_csv.py` | 5-Minuten-Export (`DD.MM.YYYY HH:MM`, Leistung in W) | Measurement `rct_metrics`: Tages-, Monats- und Jahres-Energiezähler in Wh (`energy.e_dc_day/month/year[0/1]`, `energy.e_grid_feed_*`, `energy.e_grid_load_*`) | Monatswerte / Energiestatistik |
+| `import_day_csv.py` | Tages-Export (`DD.MM.YYYY`, Energie in Wh) | Measurement `rct_metrics`: Tageszähler sowie daraus summierte Monats-/Jahreszähler in Wh | Monatswerte / Energiestatistik |
+| `import_month_csv.py` | Monats-Export (`MM.YYYY`, Energie in kWh) | Measurement `rct_metrics`: Monatszähler in Wh (umgerechnet) | Monatswerte / Energiestatistik |
+| `import_year_csv.py` | Jahres-Export (`YYYY`, Energie in kWh) | Measurement `rct_metrics`: Jahreszähler in Wh (umgerechnet) | Energiestatistik |
+
+Die Zähler werden jeweils am Periodenende (23:55 Ortszeit) geschrieben.
+
+### Nutzung
 
 ```bash
-python3 import_5export.py neue-datei.csv
+cd rct-portal
+
+# 5-Minuten-Exporte importieren (für Tagesverlauf)
+python3 scripts/import_5export.py data/5-export_2026_12.csv
+# Mehrere Dateien oder ohne Argument (alle 5-export_*.csv im aktuellen Verzeichnis):
+python3 scripts/import_5export.py data/5-export_2026_10.csv data/5-export_2026_11.csv
+python3 scripts/import_5export.py
+
+# 5-Minuten-Export aggregiert als Tages-/Monats-/Jahreszähler importieren
+python3 scripts/import_csv.py data/5-export_2026_12.csv
+
+# Tages-Export (aggregierte Tageswerte) importieren
+python3 scripts/import_day_csv.py data/1day-export_2026_18.csv
+
+# Monats-Export importieren
+python3 scripts/import_month_csv.py data/month-export.csv
+
+# Jahres-Export importieren
+python3 scripts/import_year_csv.py data/year-export.csv
 ```
+
+### Weitere Skripte in `scripts/`
+
+| Skript | Zweck |
+|--------|-------|
+| `rct_collector.py` | Produktiver Collector: TCP-Server auf Port 8899, liest Messwerte vom Wechselrichter und schreibt sie nach InfluxDB (Konfiguration über Umgebungsvariablen in `docker-compose.yml`) |
+| `rct_client.py` | Diagnose-Client: verbindet sich mit dem Wechselrichter und liest testweise eine OID (IP/Port oben im Skript anpassen) |
+| `rct_server.py` | Diagnose-Server: lauscht auf Port 8899 und gibt empfangene Frames/decodierte Werte auf der Konsole aus |
 
 ## Security
 

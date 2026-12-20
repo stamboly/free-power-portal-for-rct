@@ -131,16 +131,21 @@ docker compose ps
 
 ### Schritt 6: Erstdatenimport (optional)
 
-Wenn Sie CSV-Exporte von Ihrem RCT Wechselrichter haben:
+Wenn Sie CSV-Exporte von Ihrem RCT Wechselrichter haben, importieren Sie diese
+mit den Skripten in `rct-portal/scripts/` (Voraussetzung: Python 3 mit `requests`):
 
 ```bash
-# 5-Minuten-Export importieren
-cd /opt/rct-power
-python3 import_5export.py 5-export_2026_12.csv
+cd /opt/rct-power/rct-portal
 
-# Tages-Export importieren (optional)
-python3 import_day_csv.py 1day-export_2026_18.csv
+# 5-Minuten-Export importieren (Tagesverlauf)
+python3 scripts/import_5export.py data/5-export_2026_12.csv
+
+# Tages-Export importieren (Monatswerte/Energiestatistik, optional)
+python3 scripts/import_day_csv.py data/1day-export_2026_18.csv
 ```
+
+Weitere Formate (5-Minuten-, Monats- und Jahres-Exporte) sowie alle Details
+sind in `README.md` im Abschnitt **CSV-Import-Skripte** dokumentiert.
 
 ### Schritt 7: Portal öffnen
 
