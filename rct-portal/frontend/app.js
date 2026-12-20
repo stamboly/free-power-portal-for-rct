@@ -35,10 +35,17 @@ const ICONS = {
   'mdi:solar-panel-large': '<path d="M3,6H6V3H3V6M8,3V6H11V3H8M13,3V6H16V3H13M18,3V6H21V3H18M21,8H18V11H21V8M21,13H18V16H21V13M16,16V13H13V16H16M11,16V13H8V16H11M6,16V13H3V16H6M3,11H6V8H3V11M13,8V11H16V8H13M8,8V11H11V8H8M3,1H21A2,2 0 0,1 23,3V16A2,2 0 0,1 21,18H15V21H18V23H13V18H11V23H6V21H9V18H3A2,2 0 0,1 1,16V3A2,2 0 0,1 3,1Z"/>',
   'mdi:home-lightning-bolt-outline': '<path d="M5 20V12H2L12 3L22 12H19V20H5M12 5.69L7 10.19V18H17V10.19L12 5.69M11.5 18V14H9L12.5 7V11H15L11.5 18Z"/>',
   'mdi:transmission-tower': '<path d="M8.28,5.45L6.5,4.55L7.76,2H16.23L17.5,4.55L15.72,5.44L15,4H9L8.28,5.45M18.62,8H14.09L13.3,5H10.7L9.91,8H5.38L4.1,10.55L5.89,11.44L6.62,10H17.38L18.1,11.45L19.89,10.56L18.62,8M17.77,22H15.7L15.46,21.1L12,15.9L8.53,21.1L8.3,22H6.23L9.12,11H11.19L10.83,12.35L12,14.1L13.16,12.35L12.81,11H14.88L17.77,22M11.4,15L10.5,13.65L9.32,18.13L11.4,15M14.68,18.12L13.5,13.64L12.6,15L14.68,18.12Z"/>',
-  'mdi:battery': '<path d="M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
-  'mdi:battery-70': '<path d="M16,10H8V6H16M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
-  'mdi:battery-40': '<path d="M16,14H8V6H16M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
+  'mdi:battery-outline': '<path d="M16,20H8V6H16M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
   'mdi:battery-10': '<path d="M16,18H8V6H16M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
+  'mdi:battery-20': '<path d="M16,17H8V6H16M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
+  'mdi:battery-30': '<path d="M16,15H8V6H16M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
+  'mdi:battery-40': '<path d="M16,14H8V6H16M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
+  'mdi:battery-50': '<path d="M16,13H8V6H16M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
+  'mdi:battery-60': '<path d="M16,12H8V6H16M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
+  'mdi:battery-70': '<path d="M16,10H8V6H16M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
+  'mdi:battery-80': '<path d="M16,9H8V6H16M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
+  'mdi:battery-90': '<path d="M16,8H8V6H16M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
+  'mdi:battery': '<path d="M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/>',
   'mdi:chart-bar': '<path d="M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z"/>',
   'mdi:leaf': '<path d="M12,2C12,2 9,7 12,8 15,7 12,2M12,2C12,2 15,7 12,8 9,7 12,2M12,8C10.08,12.88 9.5,16.54 12,22 14.5,16.54 13.92,12.88 12,8Z"/>',
   'mdi:transmission-tower-export': '<path d="m5.18 5.45l-1.78-.9L4.66 2h8.47l1.27 2.55l-1.78.89L11.9 4h-6l-.72 1.45M15.5 8H11l-.8-3H7.6l-.79 3H2.28L1 10.55l1.79.89L3.5 10h10.78l.72 1.45l1.79-.89L15.5 8m-.83 14H12.6l-.24-.9l-3.46-5.2l-3.47 5.2l-.23.9H3.13L6 11h2.09l-.36 1.35L8.9 14.1l1.16-1.75L9.71 11h2.07l2.89 11M8.3 15l-.9-1.35l-1.18 4.48L8.3 15m3.28 3.12l-1.18-4.48L9.5 15l2.08 3.12M23 16l-4-4v3h-4v2h4v3l4-4Z"/>',
@@ -48,6 +55,15 @@ const ICONS = {
 function iconSvg(name, size = 16) {
   const path = ICONS[name] || ICONS['mdi:chart-bar'];
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24">${path}</svg>`;
+}
+
+// Batterie-Icon passend zum SOC (0% -> outline, 100% -> voll, sonst 10er-Stufen)
+function batteryIconName(soc) {
+  const s = Number(soc) || 0;
+  if (s <= 0) return 'mdi:battery-outline';
+  if (s >= 100) return 'mdi:battery';
+  const level = Math.min(90, Math.max(10, Math.round(s / 10) * 10));
+  return `mdi:battery-${level}`;
 }
 
 // API Client
@@ -247,7 +263,7 @@ class RctEnergieflussCard extends RctCard {
       .energiefluss-card .flow { position: relative; max-width: 400px; margin: 0 auto; container-type: inline-size; }
       .energiefluss-card .flow svg { width: 100%; display: block; }
       .energiefluss-card .ic { position: absolute; transform: translate(-50%,-50%); --mdc-icon-size: 7.5cqw; color: #555; display: flex; }
-      .energiefluss-card .ic.bat { margin-top: 1.8cqw; --mdc-icon-size: 6.5cqw; }
+      .energiefluss-card .ic.bat { margin-top: 1.8cqw; --mdc-icon-size: 6.5cqw; transform: translate(-50%,-50%) rotate(90deg); }
       .energiefluss-card .v { fill: ${RED}; font-size: 17px; font-weight: 700; text-anchor: middle; }
       .energiefluss-card .u { fill: #777; font-size: 11px; text-anchor: middle; }
       .energiefluss-card .dots { stroke: ${RED}; stroke-width: 5.5; stroke-linecap: round; stroke-dasharray: 0 13; fill: none; animation: fw 0.7s linear infinite; }
@@ -287,14 +303,14 @@ class RctEnergieflussCard extends RctCard {
     const node = ([x, y]) => `<circle cx="${x}" cy="${y}" r="30" fill="#fff" stroke="#666" stroke-width="2.2"/>`;
     const pct = ([x, y]) => `left:${(x / 400) * 100}%;top:${(y / 372) * 100}%`;
 
-    const batIcon = soc > 85 ? 'mdi:battery' : soc > 55 ? 'mdi:battery-70' : soc > 25 ? 'mdi:battery-40' : 'mdi:battery-10';
+    const batIcon = batteryIconName(soc);
     const pill = (txt, col) => `<b class="pill" style="background:${col}">${txt}</b>`;
 
     const st = [
       ['mdi:solar-panel-large', 'Erzeugung', pv > t ? pill('Erzeugung', GREEN) : pill('Keine Erzeugung', GREY)],
       ['mdi:home-lightning-bolt-outline', 'Verbrauch', grid > t ? pill('Netzbezug', ORANGE) : pill('Unabhängig', GREEN)],
       ['mdi:transmission-tower', 'Netz', grid > t ? pill('Bezug', ORANGE) : grid < -t ? pill('Einspeisung', GREEN) : pill('Unabhängig', GREY)],
-      ['mdi:battery', 'Batterie', battery < -t ? pill('Ladung', GREEN) : battery > t ? pill('Entladung', GREEN) : pill('Standby', GREY)],
+      [batIcon, 'Batterie', battery < -t ? pill('Ladung', GREEN) : battery > t ? pill('Entladung', GREEN) : pill('Standby', GREY)],
     ];
 
     this.shadowRoot.innerHTML = `<style>${this.styles()}</style>
@@ -317,7 +333,7 @@ class RctEnergieflussCard extends RctCard {
         <div class="ic" style="${pct(P)}"><svg width="21" height="21" viewBox="0 0 24 24"><path fill="currentColor" d="M3,6H6V3H3V6M8,3V6H11V3H8M13,3V6H16V3H13M18,3V6H21V3H18M21,8H18V11H21V8M21,13H18V16H21V13M16,16V13H13V16H16M11,16V13H8V16H11M6,16V13H3V16H6M3,11H6V8H3V11M13,8V11H16V8H13M8,8V11H11V8H8M3,1H21A2,2 0 0,1 23,3V16A2,2 0 0,1 21,18H15V21H18V23H13V18H11V23H6V21H9V18H3A2,2 0 0,1 1,16V3A2,2 0 0,1 3,1Z"/></svg></div>
         <div class="ic" style="${pct(G)}"><svg width="21" height="21" viewBox="0 0 24 24"><path fill="currentColor" d="M8.28,5.45L6.5,4.55L7.76,2H16.23L17.5,4.55L15.72,5.44L15,4H9L8.28,5.45M18.62,8H14.09L13.3,5H10.7L9.91,8H5.38L4.1,10.55L5.89,11.44L6.62,10H17.38L18.1,11.45L19.89,10.56L18.62,8M17.77,22H15.7L15.46,21.1L12,15.9L8.53,21.1L8.3,22H6.23L9.12,11H11.19L10.83,12.35L12,14.1L13.16,12.35L12.81,11H14.88L17.77,22M11.4,15L10.5,13.65L9.32,18.13L11.4,15M14.68,18.12L13.5,13.64L12.6,15L14.68,18.12Z"/></svg></div>
         <div class="ic" style="${pct(H)}"><svg width="21" height="21" viewBox="0 0 24 24"><path fill="currentColor" d="M5 20V12H2L12 3L22 12H19V20H5M12 5.69L7 10.19V18H17V10.19L12 5.69M11.5 18V14H9L12.5 7V11H15L11.5 18Z"/></svg></div>
-        <div class="ic bat" style="${pct(B)}"><svg width="21" height="21" viewBox="0 0 24 24"><path fill="currentColor" d="M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z"/></svg></div>
+        <div class="ic bat" style="${pct(B)}"><svg width="21" height="21" viewBox="0 0 24 24">${ICONS[batIcon].replace('<path ', '<path fill="currentColor" ')}</svg></div>
       </div>
       <div class="rows">${st.map(([ic, l, p]) => `<div class="row">${iconSvg(ic)}<span>${l}</span>${p}</div>`).join('')}</div>
     </ha-card>`;
