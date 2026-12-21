@@ -563,12 +563,21 @@ def get_raw_series(field: str, start: datetime, end: datetime) -> List[Dict[str,
     return out
 
 
-def bucket_last_local(series: List[Dict[str, Any]], keyfunc) -> Dict[Any, float]:
-    """Letzter Wert je lokaler Periode; keyfunc erhält den lokalen datetime."""
+def bucket_peak_local(series: List[Dict[str, Any]], keyfunc) -> Dict[Any, float]:
+    """Betragsgrößter Wert je lokaler Periode; keyfunc erhält den lokalen datetime.
+
+    Die RCT-Energiezähler werden nicht exakt um Mitternacht, sondern nach der
+    internen Wechselrichter-Uhr zurückgesetzt (beobachtet: einige Minuten vor
+    bzw. nach 00:00 Ortszeit). Der Reset-Wert 0 darf deshalb nicht als
+    Periodensumme verwendet werden. Der betragsgrößte Wert eines Tages/eines
+    Monats/eines Jahres entspricht dem tatsächlichen Zählerendstand.
+    """
     out: Dict[Any, float] = {}
     for item in series:
         key = keyfunc(item["time"].astimezone(LOCAL_TZ))
-        out[key] = item["value"]
+        value = item["value"]
+        if key not in out or abs(value) > abs(out[key]):
+            out[key] = value
     return out
 
 
@@ -808,7 +817,9 @@ async def get_month_chart(
       - monat:  energy.e_dc_day[0/1],   energy.e_grid_feed_day,   energy.e_grid_load_day
       - jahr:   energy.e_dc_month[0/1], energy.e_grid_feed_month, energy.e_grid_load_month
       - gesamt: energy.e_dc_year[0/1],  energy.e_grid_feed_year,  energy.e_grid_load_year
-    Der letzte Wert einer lokalen Periode (Tag/Monat/Jahr) ist die Periodensumme.
+    Pro lokaler Periode (Tag/Monat/Jahr) wird der betragsgrößte Zählerstand
+    verwendet. Das ist robust gegen den Wechselrichter-Reset, der nicht exakt
+    um Mitternacht erfolgt und sonst einen 0-Wert als Periodensumme liefern kann.
     """
     now_local = datetime.now(LOCAL_TZ)
     ref_dt = now_local
@@ -854,10 +865,11 @@ async def get_month_chart(
         slots = [(y, str(y)) for y in range(start_year, start_year + 10)]
 
     def collect(period_start: datetime, period_end: datetime, slot_defs) -> List[Dict[str, Any]]:
-        # Letzten Wert je lokaler Periode holen (robust gegen UTC/lokale Tagesgrenzen)
-        pv_maps = [bucket_last_local(get_raw_series(f, period_start, period_end), keyfunc) for f in pv_fields]
-        feed_map = bucket_last_local(get_raw_series(feed_field, period_start, period_end), keyfunc)
-        imp_map = bucket_last_local(get_raw_series(imp_field, period_start, period_end), keyfunc)
+        # Betragsgrößten Zählerstand je lokaler Periode holen (robust gegen
+        # UTC/lokale Tagesgrenzen und den nicht-mitternächtlichen Zähler-Reset)
+        pv_maps = [bucket_peak_local(get_raw_series(f, period_start, period_end), keyfunc) for f in pv_fields]
+        feed_map = bucket_peak_local(get_raw_series(feed_field, period_start, period_end), keyfunc)
+        imp_map = bucket_peak_local(get_raw_series(imp_field, period_start, period_end), keyfunc)
         rows = []
         for key, label in slot_defs:
             pv_vals = [m[key] for m in pv_maps if key in m]
