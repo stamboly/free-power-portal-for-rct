@@ -517,50 +517,93 @@ def get_field_stats(field: str, start: datetime, end: datetime, period: str = "m
     return result
 
 
-def get_field_last(field: str, start: datetime, end: datetime) -> float:
-    """Holt den letzten Wert eines Feldes im Zeitraum (für Zähler wie energy.e_dc_day)."""
-    start_iso = iso_utc(start)
-    end_iso = iso_utc(end)
+def _clamp_range_end(end: datetime) -> datetime:
+    """Begrenzt das Zeitraum-Ende auf 'jetzt', damit keine Zukunftsdaten einfließen."""
+    now = datetime.now(timezone.utc)
+    return now if end > now else end
+
+
+def _parse_time_value_series(df: pd.DataFrame) -> List[Dict[str, Any]]:
+    """Wandelt eine InfluxDB-DataFrame mit _time/_value vektorisiert in eine Liste um."""
+    if df.empty:
+        return []
+    times = pd.to_datetime(df["_time"], utc=True)
+    values = pd.to_numeric(df["_value"], errors="coerce")
+    mask = values.notna()
+    out = []
+    for t, v in zip(times[mask], values[mask]):
+        dt = t.to_pydatetime()
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        out.append({"time": dt.astimezone(timezone.utc), "value": float(v)})
+    out.sort(key=lambda x: x["time"])
+    return out
+
+
+def get_field_peak(field: str, start: datetime, end: datetime, negative: bool = False) -> float:
+    """Holt den Extremwert eines Zählers im Zeitraum (negativ: Minimum, sonst Maximum).
+
+    Die Periodenzähler des Wechselrichters werden nicht exakt um Mitternacht
+    zurückgesetzt und liefern kurzzeitig 0. Der Extremwert im Zeitraum ist
+    daher die tatsächliche Periodensumme. Zukünftige Zeitstempel werden
+    ignoriert (stop = jetzt).
+    """
+    end = _clamp_range_end(end)
+    if start >= end:
+        return 0.0
+    agg = "min" if negative else "max"
     query = f'''
     from(bucket: "{INFLUX_BUCKET}")
-      |> range(start: {start_iso}, stop: {end_iso})
+      |> range(start: {iso_utc(start)}, stop: {iso_utc(end)})
       |> filter(fn: (r) => r._measurement == "rct_metrics")
       |> filter(fn: (r) => r._field == "{field}")
-      |> last(column: "_value")
+      |> {agg}(column: "_value")
     '''
     df = query_dataframe(query)
-    if df.empty:
+    if df.empty or "_value" not in df.columns:
         return 0.0
-    return float(df.iloc[-1]["_value"]) if pd.notna(df.iloc[-1]["_value"]) else 0.0
+    values = pd.to_numeric(df["_value"], errors="coerce").dropna()
+    if values.empty:
+        return 0.0
+    return float(values.iloc[-1])
 
 
 def get_raw_series(field: str, start: datetime, end: datetime) -> List[Dict[str, Any]]:
     """Holt Rohdaten (Zeitstempel, Wert) eines Feldes im Zeitraum, aufsteigend sortiert."""
-    start_iso = iso_utc(start)
-    end_iso = iso_utc(end)
+    end = _clamp_range_end(end)
+    if start >= end:
+        return []
     query = f'''
     from(bucket: "{INFLUX_BUCKET}")
-      |> range(start: {start_iso}, stop: {end_iso})
+      |> range(start: {iso_utc(start)}, stop: {iso_utc(end)})
       |> filter(fn: (r) => r._measurement == "rct_metrics")
       |> filter(fn: (r) => r._field == "{field}")
       |> keep(columns: ["_time", "_value"])
     '''
-    df = query_dataframe(query)
-    if df.empty:
+    return _parse_time_value_series(query_dataframe(query))
+
+
+def get_peak_series(field: str, start: datetime, end: datetime, negative: bool = False) -> List[Dict[str, Any]]:
+    """Liefert stündliche Extremwerte eines Zählers (serverseitig aggregiert).
+
+    Für die Peak-Auswertung pro lokaler Periode genügen Stunden-Maxima bzw.
+    -Minima: UTC-Stundengrenzen entsprechen vollen lokalen Stunden, daher
+    bleibt jeder Wert seiner lokalen Periode zugeordnet. Statt aller Rohwerte
+    werden so nur noch ~24 Punkte pro Tag übertragen.
+    """
+    end = _clamp_range_end(end)
+    if start >= end:
         return []
-    out = []
-    for _, row in df.iterrows():
-        t = row["_time"]
-        if not isinstance(t, datetime):
-            t = pd.to_datetime(t, utc=True).to_pydatetime()
-        if t.tzinfo is None:
-            t = t.replace(tzinfo=timezone.utc)
-        v = row["_value"]
-        if pd.isna(v):
-            continue
-        out.append({"time": t, "value": float(v)})
-    out.sort(key=lambda x: x["time"])
-    return out
+    agg = "min" if negative else "max"
+    query = f'''
+    from(bucket: "{INFLUX_BUCKET}")
+      |> range(start: {iso_utc(start)}, stop: {iso_utc(end)})
+      |> filter(fn: (r) => r._measurement == "rct_metrics")
+      |> filter(fn: (r) => r._field == "{field}")
+      |> aggregateWindow(every: 1h, fn: {agg}, column: "_value", createEmpty: false, timeSrc: "_start")
+      |> keep(columns: ["_time", "_value"])
+    '''
+    return _parse_time_value_series(query_dataframe(query))
 
 
 def bucket_peak_local(series: List[Dict[str, Any]], keyfunc) -> Dict[Any, float]:
@@ -642,54 +685,49 @@ async def get_energy_flow():
 async def get_overview(mode: str = Query("heute", description="heute, monat, jahr, gesamt")):
     """
     Übersicht: Erzeugung, Eigenverbrauch, Einspeisung für Heute/Monat/Jahr/Gesamt + CO2.
+    Pro Periode wird der Extremwert des Periodenzählers gelesen (robust gegen
+    Zähler-Resets kurz vor/nach Mitternacht und zukünftige fehlerhafte Punkte).
     """
-    now = datetime.now(timezone.utc)
+    now_local = datetime.now(LOCAL_TZ)
+    end = datetime.now(timezone.utc)
 
-    # Feld-Mapping basierend auf Periode
+    # Feld-Mapping basierend auf Periode (Periodenbeginn in lokaler Zeit)
     if mode == "heute":
         pv_fields = ["energy.e_dc_day[0]", "energy.e_dc_day[1]"]
         feed_field = "energy.e_grid_feed_day"
         grid_load_field = "energy.e_grid_load_day"
-        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        end = now + timedelta(days=1)
-        period = "1h"
+        start = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
     elif mode == "monat":
         pv_fields = ["energy.e_dc_month[0]", "energy.e_dc_month[1]"]
         feed_field = "energy.e_grid_feed_month"
         grid_load_field = "energy.e_grid_load_month"
-        start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        end = (start + timedelta(days=32)).replace(day=1)
-        period = "1d"
+        start = now_local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     elif mode == "jahr":
         pv_fields = ["energy.e_dc_year[0]", "energy.e_dc_year[1]"]
         feed_field = "energy.e_grid_feed_year"
         grid_load_field = "energy.e_grid_load_year"
-        start = now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
-        end = now.replace(year=now.year + 1, month=1, day=1)
-        period = "1d"
+        start = now_local.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
     else:  # gesamt
         pv_fields = ["energy.e_dc_total[0]", "energy.e_dc_total[1]"]
         feed_field = "energy.e_grid_feed_total"
         grid_load_field = "energy.e_grid_load_total"
         start = datetime(2000, 1, 1, tzinfo=timezone.utc)
-        end = now.replace(year=now.year + 1, month=1, day=1)
-        period = "1d"
 
-    # Erzeugung (Summe beider Generatoren) - letzte Zählerstände lesen
+    # Erzeugung (Summe beider Generatoren) - Periodenhöchststand lesen
     gen = 0.0
     for f in pv_fields:
-        gen += get_field_last(f, start, end)
+        gen += get_field_peak(f, start, end)
     gen = gen / 1000.0  # Wh -> kWh
 
-    # Einspeisung - letzter Zählerstand
-    feed = abs(get_field_last(feed_field, start, end))
+    # Einspeisung (negativer Zähler) - betragsmäßig größten Wert lesen
+    feed = abs(get_field_peak(feed_field, start, end, negative=True))
     feed = feed / 1000.0  # Wh -> kWh
 
     # Eigenverbrauch = Erzeugung - Einspeisung
     self_cons = max(0, gen - feed)
 
     # Netzbezug (aus dem Zählerstand des Wechselrichters)
-    grid_load = abs(get_field_last(grid_load_field, start, end))
+    grid_load = get_field_peak(grid_load_field, start, end)
     grid_load = grid_load / 1000.0  # Wh -> kWh
 
     # CO2-Ersparnis (344 g/kWh Strommix Deutschland)
@@ -866,10 +904,11 @@ async def get_month_chart(
 
     def collect(period_start: datetime, period_end: datetime, slot_defs) -> List[Dict[str, Any]]:
         # Betragsgrößten Zählerstand je lokaler Periode holen (robust gegen
-        # UTC/lokale Tagesgrenzen und den nicht-mitternächtlichen Zähler-Reset)
-        pv_maps = [bucket_peak_local(get_raw_series(f, period_start, period_end), keyfunc) for f in pv_fields]
-        feed_map = bucket_peak_local(get_raw_series(feed_field, period_start, period_end), keyfunc)
-        imp_map = bucket_peak_local(get_raw_series(imp_field, period_start, period_end), keyfunc)
+        # UTC/lokale Tagesgrenzen und den nicht-mitternächtlichen Zähler-Reset).
+        # Serverseitig auf Stunden-Extrema reduziert, um weniger Daten zu laden.
+        pv_maps = [bucket_peak_local(get_peak_series(f, period_start, period_end), keyfunc) for f in pv_fields]
+        feed_map = bucket_peak_local(get_peak_series(feed_field, period_start, period_end, negative=True), keyfunc)
+        imp_map = bucket_peak_local(get_peak_series(imp_field, period_start, period_end), keyfunc)
         rows = []
         for key, label in slot_defs:
             pv_vals = [m[key] for m in pv_maps if key in m]
