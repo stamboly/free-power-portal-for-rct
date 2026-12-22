@@ -75,6 +75,8 @@ async function apiGet(path, params = {}) {
   return res.json();
 }
 
+const localDateStr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
 async function fetchEnergyFlow() { return apiGet('/api/energy-flow'); }
 async function fetchOverview(mode = 'heute') { return apiGet('/api/overview', { mode }); }
 async function fetchDayChart(date) { return apiGet('/api/day-chart', { date }); }
@@ -82,6 +84,26 @@ async function fetchMonthChart(range = 'monat', compare = 'aus', ref = null) {
   const params = { range, compare };
   if (ref) params.ref = ref;
   return apiGet('/api/month-chart', params);
+}
+
+// PV-Prognose: nur den gewählten Tag anfragen (Parameter kommen aus der DB),
+// mit kurzem Frontend-Cache (historische Tage unbegrenzt).
+const _forecastCache = new Map();
+async function fetchForecast(date, { maxAgeMs = 5 * 60 * 1000 } = {}) {
+  const ttl = date < localDateStr() ? Infinity : maxAgeMs;
+  const now = Date.now();
+  const hit = _forecastCache.get(date);
+  if (hit && hit.data && now - hit.at < ttl) return hit.data;
+  if (hit && hit.pending) return hit.pending;
+  const pending = apiGet('/api/forecast', { date }).then(data => {
+    _forecastCache.set(date, { at: Date.now(), data });
+    return data;
+  }).catch(err => {
+    if (_forecastCache.get(date)?.pending === pending) _forecastCache.delete(date);
+    throw err;
+  });
+  _forecastCache.set(date, { at: hit?.at || 0, data: hit?.data || null, pending });
+  return pending;
 }
 
 // ============================================================
@@ -95,15 +117,25 @@ class RctCard extends HTMLElement {
   }
 
   connectedCallback() {
-    this.load();
-    this._interval = setInterval(() => this.load(), 10000);
+    if (this.isVisible()) this.load();
+    this._interval = setInterval(() => {
+      if (document.hidden || !this.isVisible()) return;
+      this.load({ poll: true });
+    }, 10000);
   }
+
+  isVisible() {
+    return this.isConnected && this.getClientRects().length > 0;
+  }
+
+  shouldPoll() { return true; }
 
   disconnectedCallback() {
     clearInterval(this._interval);
   }
 
-  async load() {
+  async load(opts = {}) {
+    if (opts && opts.poll && !this.shouldPoll()) return;
     try {
       this._data = await this.fetchData();
       this.render();
@@ -365,50 +397,28 @@ class RctUebersichtCard extends RctCard {
       { key: 'jahr', label: 'Jahr', period: 'year' },
       { key: 'gesamt', label: 'Insgesamt', period: 'total' },
     ];
+    this._cache = {};
   }
 
   async fetchData() {
-    const results = await Promise.all(
-      this._modes.map(m => fetchOverview(m.key).then(d => ({ key: m.key, ...d })))
-    );
+    const mode = this._mode;
+    const forecastReq = mode === 'heute'
+      ? fetchForecast(localDateStr()).catch(e => { console.warn('Forecast fetch failed in Übersicht:', e); return null; })
+      : Promise.resolve(null);
+    const [d, forecastData] = await Promise.all([fetchOverview(mode), forecastReq]);
 
-    // PV-Prognose für heute (Einstellungen aus DB, localStorage als Fallback)
-    let forecastToday = null;
-    try {
-      const s = await getPvSettings();
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-
-      const params = new URLSearchParams({
-        date: dateStr,
-        peak_power: s.peakPower,
-        tilt: s.tilt,
-        azimuth: s.azimuth,
-        efficiency: s.efficiency,
-        lat: s.latitude,
-        lon: s.longitude
-      });
-      const response = await fetch(`/api/forecast?${params}`);
-      if (response.ok) {
-        const forecastData = await response.json();
-        if (typeof forecastData.daily_total_kwh === 'number') {
-          // Tagesertrag direkt aus forecast.solar watt_hours_day (Wh -> kWh)
-          forecastToday = forecastData.daily_total_kwh;
-        } else if (Array.isArray(forecastData.data)) {
-          // Fallback: 5-Minuten-Werte (kW) zu kWh aufsummieren
-          forecastToday = forecastData.data.reduce((sum, f) => sum + (f.pv_forecast || 0), 0) / 12;
-        }
+    const entry = { key: mode, ...d };
+    if (forecastData) {
+      if (typeof forecastData.daily_total_kwh === 'number') {
+        // Tagesertrag direkt aus forecast.solar watt_hours_day (Wh -> kWh)
+        entry.forecast = forecastData.daily_total_kwh;
+      } else if (Array.isArray(forecastData.data)) {
+        // Fallback: 5-Minuten-Werte (kW) zu kWh aufsummieren
+        entry.forecast = forecastData.data.reduce((sum, f) => sum + (f.pv_forecast || 0), 0) / 12;
       }
-    } catch (e) {
-      console.warn('Forecast fetch failed in Übersicht:', e);
     }
-
-    const data = Object.fromEntries(results.map(r => [r.key, r]));
-    if (forecastToday !== null) {
-      data['heute'].forecast = forecastToday;
-    }
-    return data;
+    this._cache = { ...this._cache, [mode]: entry };
+    return this._cache;
   }
 
   styles() {
@@ -476,7 +486,13 @@ class RctUebersichtCard extends RctCard {
 
     // Event listeners
     this.shadowRoot.querySelectorAll('.sw .tx div').forEach(el => {
-      el.onclick = () => { this._mode = el.dataset.m; this.render(); };
+      el.onclick = () => {
+        if (this._mode === el.dataset.m) return;
+        this._mode = el.dataset.m;
+        this.render();
+        // Nur die gewählte Ansicht nachladen (Prognose nur bei "Heute")
+        this.load();
+      };
     });
     this.shadowRoot.querySelector('#ui-info-icon').onclick = () => {
       window.openModal('uebersicht-modal');
@@ -536,36 +552,26 @@ class RctTagesverlaufCard extends RctCard {
 
   dateStr() {
     // Local date as YYYY-MM-DD (toISOString would shift the date in CET)
-    const y = this.day.getFullYear();
-    const mo = String(this.day.getMonth() + 1).padStart(2, '0');
-    const da = String(this.day.getDate()).padStart(2, '0');
-    return `${y}-${mo}-${da}`;
+    return localDateStr(this.day);
+  }
+
+  shouldPoll() {
+    if (this._pickerOpen) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return this.day.getTime() === today.getTime();
   }
 
   async fetchData() {
-    // PV-Einstellungen aus DB (Fallback localStorage)
-    let forecastData = null;
-    try {
-      const s = await getPvSettings();
-      const params = new URLSearchParams({
-        date: this.dateStr(),
-        peak_power: s.peakPower,
-        tilt: s.tilt,
-        azimuth: s.azimuth,
-        efficiency: s.efficiency,
-        lat: s.latitude,
-        lon: s.longitude
-      });
-      const url = `/api/forecast?${params}`;
-      const response = await fetch(url);
-      if (response.ok) {
-        forecastData = await response.json();
-      }
-    } catch (e) {
-      console.warn('Forecast fetch failed:', e);
-    }
-
-    const dayData = await fetchDayChart(this.dateStr());
+    // Für den gewählten Tag nur Tagesverlauf und Prognose laden (parallel)
+    const dateStr = this.dateStr();
+    const [dayData, forecastData] = await Promise.all([
+      fetchDayChart(dateStr),
+      fetchForecast(dateStr).catch(e => {
+        console.warn('Forecast fetch failed:', e);
+        return null;
+      })
+    ]);
 
     // Return both day data AND full forecast data for full-day display
     return {
@@ -795,7 +801,8 @@ class RctTagesverlaufCard extends RctCard {
     this.load();
   }
 
-  async load() {
+  async load(opts = {}) {
+    if (opts && opts.poll && !this.shouldPoll()) return;
     try {
       const res = await this.fetchData();  // Use fetchData() which includes forecast
       this._data = res;
@@ -1071,6 +1078,7 @@ class RctMonatCard extends RctCard {
       { key: 'cons', name: 'Verbrauch', calc: 'cons', color: '#555555' },
     ].map(s => ({ ...s, hidden: false }));
     this._data = null;
+    this._cache = new Map();
     this._cdata = null;
     this._sp = null;
     this._csp = null;
@@ -1106,11 +1114,18 @@ class RctMonatCard extends RctCard {
     super.disconnectedCallback();
   }
 
+  shouldPoll() {
+    if (this._pickerOpen) return false;
+    const now = new Date();
+    if (this.range === 'monat') {
+      return this.ref.getFullYear() === now.getFullYear() && this.ref.getMonth() === now.getMonth();
+    }
+    if (this.range === 'jahr') return this.ref.getFullYear() === now.getFullYear();
+    return false;
+  }
+
   refStr() {
-    const y = this.ref.getFullYear();
-    const mo = String(this.ref.getMonth() + 1).padStart(2, '0');
-    const da = String(this.ref.getDate()).padStart(2, '0');
-    return `${y}-${mo}-${da}`;
+    return localDateStr(this.ref);
   }
 
   apiRef() {
@@ -1461,9 +1476,19 @@ class RctMonatCard extends RctCard {
     this.load();
   }
 
-  async load() {
+  async load(opts = {}) {
+    if (opts && opts.poll && !this.shouldPoll()) return;
+    const key = `${this.range}|${this.cmp}|${this.apiRef()}`;
+    const hit = this._cache.get(key);
+    const ttl = this.shouldPoll() ? 8000 : 5 * 60 * 1000;
+    if (hit && Date.now() - hit.at < ttl) {
+      this._data = hit.data;
+      this.render();
+      return;
+    }
     try {
       const res = await fetchMonthChart(this.range, this.cmp, this.apiRef());
+      this._cache.set(key, { at: Date.now(), data: res });
       this._data = res;
       this.render();
     } catch (e) {
@@ -1592,6 +1617,7 @@ class RctEnergiestatistikCard extends RctCard {
     const grid = Number(d?.grid) || 0;
     const consumption = self + grid;
     const autarkie = consumption > 0 ? (self / consumption) * 100 : 0;
+    const eigenverbrauchPct = gen > 0 ? (self / gen) * 100 : 0;
 
     return {
       gen,
@@ -1600,7 +1626,8 @@ class RctEnergiestatistikCard extends RctCard {
       grid,
       co2: Number(d?.co2) || 0,
       autarkie: Math.max(0, Math.min(100, autarkie)),
-      eigenverbrauch: self
+      eigenverbrauch: self,
+      eigenverbrauchPct: Math.max(0, Math.min(100, eigenverbrauchPct))
     };
   }
 
@@ -1742,11 +1769,8 @@ class RctEnergiestatistikCard extends RctCard {
   }
 
   render() {
-    const data = this._data || { gen: 0, self: 0, feed: 0, grid: 0, autarkie: 0, eigenverbrauch: 0 };
-    const selfKwh = Number(data.eigenverbrauch) || 0;
-    const useMwh = this._selectedMode === 'jahr' || this._selectedMode === 'gesamt';
-    const eigenDisplay = useMwh ? selfKwh / 1000 : selfKwh;
-    const eigenUnit = useMwh ? 'MWh' : 'kWh';
+    const data = this._data || { gen: 0, self: 0, feed: 0, grid: 0, autarkie: 0, eigenverbrauch: 0, eigenverbrauchPct: 0 };
+    const eigenPct = Number(data.eigenverbrauchPct) || 0;
 
     this.shadowRoot.innerHTML = `<style>${this.styles()}</style>
     <ha-card class="rct-card energiestatistik-card">
@@ -1766,9 +1790,9 @@ class RctEnergiestatistikCard extends RctCard {
           <div class="chart-label">Eigenverbrauch</div>
           <div class="energiestatistik-chart">
             <canvas></canvas>
-            <div class="chart-value">${de(eigenDisplay)} ${eigenUnit}</div>
+            <div class="chart-value">${Math.round(eigenPct)}%</div>
           </div>
-          <div class="pct">selbst genutzte PV-Energie</div>
+          <div class="pct">Anteil der PV-Erzeugung</div>
         </div>
       </div>
     </ha-card>`;
@@ -1783,16 +1807,15 @@ class RctEnergiestatistikCard extends RctCard {
     });
 
     // Draw gauges after render
-    this.drawGauges({ ...data, eigenverbrauch: selfKwh });
+    this.drawGauges(data);
   }
 
   drawGauges(data) {
     const autarkieCanvas = this.shadowRoot.querySelector('.chart.autarkie canvas');
     const eigenverbrauchCanvas = this.shadowRoot.querySelector('.chart.eigenverbrauch canvas');
-    const maxEigen = Math.max(Number(data.gen) || 0, Number(data.eigenverbrauch) || 0, 1);
 
     if (autarkieCanvas) this.drawGauge(autarkieCanvas, Number(data.autarkie) || 0, 100, '#2f6fe0', '%');
-    if (eigenverbrauchCanvas) this.drawGauge(eigenverbrauchCanvas, Number(data.eigenverbrauch) || 0, maxEigen, '#33b2c5', 'kWh');
+    if (eigenverbrauchCanvas) this.drawGauge(eigenverbrauchCanvas, Number(data.eigenverbrauchPct) || 0, 100, '#33b2c5', '%');
   }
 
   drawGauge(canvas, value, maxValue, color, unit) {
@@ -2337,6 +2360,9 @@ window.openModal = function(modalId) {
   if (modal) {
     modal.style.display = 'flex';
     document.body.classList.add('modal-open');
+    // Karten in Modals erst beim Öffnen laden (statt unsichtbar zu pollen)
+    const card = modal.querySelector('rct-energiestatistik-card');
+    if (card && typeof card.load === 'function') card.load();
   }
 };
 
