@@ -138,24 +138,35 @@ services:
       - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=my-super-secret-token
 ```
 
-#### PV Settings (in main.py)
+#### PV-Anlagen-Parameter (Weboberfläche)
 
-```python
-# Edit these values for your specific PV installation
-PV_SETTINGS_DEFAULTS = {
-    "peakPower": 10.0,     # kWp der Anlage
-    "tilt": 35.0,          # Neigungswinkel in Grad
-    "azimuth": 0.0,        # Ausrichtung (0=Süd)
-    "efficiency": 18.0,    # Wirkungsgrad in %
-    "latitude": 51.1657,   # Breitengrad (Standard: Berlin)
-    "longitude": 10.4515   # Längengrad (Standard: Berlin)
-}
-```
+Die PV-Parameter werden **nicht mehr im Code** gesetzt, sondern nach dem ersten
+Start direkt im Portal:
+
+1. Portal öffnen (`http://localhost:3000`)
+2. Oben links auf das **Logo** klicken → **Einstellungen**
+3. Werte eintragen und **„Einstellungen speichern“** klicken
+
+Die Werte werden in InfluxDB (Measurement `pv_settings_cache`) über
+`POST /api/pv-settings` gespeichert und von der PV-Prognose (`/api/forecast`)
+automatisch verwendet.
+
+| Feld | Bedeutung |
+|------|-----------|
+| Nennleistung (kWp) | Installierte PV-Leistung |
+| Neigungswinkel (°) | Dachneigung, z. B. 35 |
+| Ausrichtung (°) | 0 = Süd, -90 = Ost, 90 = West |
+| Wirkungsgrad (%) | Modulwirkungsgrad, z. B. 18 |
+| Breitengrad / Längengrad | Standort der Anlage |
+
+Nur falls noch keine Einstellungen gespeichert wurden, gelten die Fallback-Defaults
+in `frontend/app.js` (`PV_SETTINGS_DEFAULTS`) bzw. `main.py` (`class PvSettings`).
+Diese müssen im Normalfall **nicht** angepasst werden.
 
 ### 4. Start the System
 
 ```bash
-cd rct-portal
+# Im Projektverzeichnis (Repo-Root)
 docker compose up -d
 ```
 
@@ -170,7 +181,7 @@ docker compose ps
 ### 6. First Data Import
 
 ```bash
-cd rct-portal
+# Im Projektverzeichnis (Repo-Root)
 
 # Import 5-Minuten-Export (5.405 Punkte von 01.12. bis 19.12.2026)
 python3 scripts/import_5export.py data/5-export_2026_12.csv
@@ -319,11 +330,11 @@ Das Netzwerk heißt entsprechend `free-power-portal_default`.
 ### Backup
 
 ```bash
-# InfluxDB-Daten liegen per Bind-Mount im Hauptverzeichnis rct-portal/
-cp -a /opt/free-power-portal-for-rct/rct-portal/influxdb-data/* /pfad/zum/backup/
+# InfluxDB-Daten liegen per Bind-Mount im Projektverzeichnis (Repo-Root)
+cp -a /opt/free-power-portal-for-rct/influxdb-data/* /pfad/zum/backup/
 
 # Oder als Archiv
-tar czf /pfad/zum/backup/influxdb_backup.tar.gz -C /opt/free-power-portal-for-rct/rct-portal/influxdb-data .
+tar czf /pfad/zum/backup/influxdb_backup.tar.gz -C /opt/free-power-portal-for-rct/influxdb-data .
 ```
 
 ## Updates & Maintenance

@@ -7,8 +7,7 @@
 git clone https://github.com/stamboly/free-power-portal-for-rct.git free-power-portal-for-rct
 cd free-power-portal-for-rct
 
-# 2. Docker Compose im Hauptverzeichnis rct-portal starten
-cd rct-portal
+# 2. Docker Compose im Projektverzeichnis (Repo-Root) starten
 docker compose up -d
 
 # 3. Warten bis alle Services laufen
@@ -47,40 +46,43 @@ sudo apt-get install -y nodejs
 
 ### Schritt 2: Repository einrichten
 
-Das Verzeichnis **`rct-portal/`** ist das Hauptverzeichnis des Projekts.
+Das Verzeichnis **`free-power-portal-for-rct/`** ist das Hauptverzeichnis des
+Projekts. Es gibt keinen Unterordner `rct-portal/` mehr.
 
 ```bash
 # Repository klonen
 cd /opt  # oder /home/your-user
 git clone https://github.com/stamboly/free-power-portal-for-rct.git free-power-portal-for-rct
-cd free-power-portal-for-rct/rct-portal
+cd free-power-portal-for-rct
 
-# Verzeichnisstruktur im Hauptverzeichnis rct-portal/ erstellen
+# Verzeichnisstruktur im Hauptverzeichnis erstellen
 mkdir -p influxdb-data
 mkdir -p influxdb-backup-external  # Optional für Backups
 ```
 
 ### Schritt 3: Konfiguration anpassen
 
-#### PV-Anlagen-Parameter setzen
+#### PV-Anlagen-Parameter setzen (nach dem ersten Start)
 
-Bearbeiten Sie `rct-portal/main.py` und passen Sie die PV-Parameter an:
+Die PV-Parameter werden **nicht mehr im Code** gesetzt. Nach dem ersten Start
+des Systems (Schritt 4) öffnen Sie das Portal und tragen die Werte dort ein:
 
-```python
-# Zeile ~30 in main.py
-PV_SETTINGS_DEFAULTS = {
-    "peakPower": 10.0,     # Ihre kWp Leistung
-    "tilt": 35.0,          # Ihre Neigung in Grad
-    "azimuth": 0.0,        # Ihre Ausrichtung (0=Süd, -90=Ost, 90=West)
-    "efficiency": 18.0,    # Wirkungsgrad in %
-    "latitude": 51.1657,   # Ihr Breitengrad
-    "longitude": 10.4515   # Ihr Längengrad
-}
-```
+1. Portal öffnen (`http://localhost:3000`)
+2. Oben links auf das **Logo** klicken → **Einstellungen**
+3. Nennleistung, Neigung, Ausrichtung, Wirkungsgrad sowie Breiten-/Längengrad eintragen
+4. **„Einstellungen speichern“** klicken
+
+Die Einstellungen werden in InfluxDB (`pv_settings_cache`) über
+`POST /api/pv-settings` gespeichert und von der PV-Prognose (`/api/forecast`)
+automatisch verwendet.
+
+Nur falls noch keine Einstellungen gespeichert wurden, gelten die Fallback-Defaults
+in `frontend/app.js` (`PV_SETTINGS_DEFAULTS`) bzw. `main.py` (`class PvSettings`).
+Diese müssen im Normalfall **nicht** angepasst werden.
 
 #### Docker Compose Umgebungsvariablen
 
-Bearbeiten Sie `rct-portal/docker-compose.yml` falls nötig:
+Bearbeiten Sie `docker-compose.yml` im Projektverzeichnis falls nötig:
 
 ```yaml
 name: free-power-portal   # Projektname = Container-Präfix
@@ -110,7 +112,7 @@ Wechselrichter verbindet sich aktiv dorthin.
 ### Schritt 4: System starten
 
 ```bash
-cd rct-portal
+# Im Projektverzeichnis (Repo-Root)
 docker compose up -d --build
 ```
 
@@ -134,10 +136,10 @@ docker compose ps
 ### Schritt 6: Erstdatenimport (optional)
 
 Wenn Sie CSV-Exporte von Ihrem RCT Wechselrichter haben, importieren Sie diese
-mit den Skripten in `rct-portal/scripts/` (Voraussetzung: Python 3 mit `requests`):
+mit den Skripten in `scripts/` (Voraussetzung: Python 3 mit `requests`):
 
 ```bash
-cd /opt/free-power-portal-for-rct/rct-portal
+cd /opt/free-power-portal-for-rct
 
 # 5-Minuten-Export importieren (Tagesverlauf)
 python3 scripts/import_5export.py data/5-export_2026_12.csv
@@ -257,17 +259,17 @@ Die Datenbank liegt per Bind-Mount im Projektverzeichnis `influxdb-data/`.
 
 ```bash
 # Einfachste Methode: Host-Verzeichnis kopieren
-cp -a /opt/free-power-portal-for-rct/rct-portal/influxdb-data/* /pfad/zum/backup/
+cp -a /opt/free-power-portal-for-rct/influxdb-data/* /pfad/zum/backup/
 
 # Alternativ als Archiv
-tar czf /pfad/zum/backup/influxdb_backup.tar.gz -C /opt/free-power-portal-for-rct/rct-portal/influxdb-data .
+tar czf /pfad/zum/backup/influxdb_backup.tar.gz -C /opt/free-power-portal-for-rct/influxdb-data .
 ```
 
 ### CSV-Exporte sichern
 
 ```bash
 # Alle CSV-Dateien sichern
-cp /opt/free-power-portal-for-rct/rct-portal/data/*.csv /pfad/zum/backup/
+cp /opt/free-power-portal-for-rct/data/*.csv /pfad/zum/backup/
 ```
 
 ## Troubleshooting
@@ -298,7 +300,7 @@ cp /opt/free-power-portal-for-rct/rct-portal/data/*.csv /pfad/zum/backup/
 
 ### Zeitzone stimmt nicht
 
-Bearbeiten Sie `rct-portal/main.py`:
+Bearbeiten Sie `main.py` im Projektverzeichnis:
 
 ```python
 # Zeile ~25
@@ -314,7 +316,7 @@ LOCAL_TZ = ZoneInfo("Europe/Berlin")  # An Ihre Zeitzone anpassen
 
 2. Berechtigungen prüfen:
    ```bash
-   sudo chown -R $USER:$USER /opt/free-power-portal-for-rct/rct-portal/influxdb-data
+   sudo chown -R $USER:$USER /opt/free-power-portal-for-rct/influxdb-data
    ```
 
 ## URLs im Überblick
